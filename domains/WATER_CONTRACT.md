@@ -483,7 +483,7 @@ The weekly summary in water_reporting.yaml also calls telegram directly.
 
 | Entity | Consumer Domain | Notes |
 |---|---|---|
-| `switch.borehole_pump` | Power (energy tracking) | Switch state tracked in load groups |
+| `switch.borehole_pump` | Power (energy tracking + control, 2026-12-05) | Switch state tracked in load groups; also force-turned-off by `power/overload_shedding.yaml` on grid-off overload (unless tank ≤ `water_depth_minimum_safety`), which sets `input_boolean.water_refill_aborted_due_to_safety` per this contract's own safety-abort convention — first external writer of this switch, see POWER_CONTRACT Issue 44 |
 | `sensor.water_state` | Alerts | Water alert routing |
 | `sensor.water_state` | Dashboard | Drives "% full" status card text/color on Home Overview + `water-control` (recalibrated 2026-07-17 — see note below) |
 | `binary_sensor.water_tank_refilling` | Dashboard | Visual indicator |

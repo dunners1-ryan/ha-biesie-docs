@@ -158,7 +158,7 @@ Full ROI/payback analysis for both line items: `private_docs/POWER_SYSTEM_AUDIT_
 
 ## 2. File Inventory
 
-**Package path:** `packages/power/` — 26 files
+**Package path:** `packages/power/` — 27 files
 
 | File | Role | Layer |
 |---|---|---|
@@ -166,9 +166,10 @@ Full ROI/payback analysis for both line items: `private_docs/POWER_SYSTEM_AUDIT_
 | `power_helpers.yaml` | `input_boolean`/`input_select`/`input_number`/`input_datetime` helpers only | Helpers |
 | `power_templates.yaml` | Per-inverter PV, battery, grid sub-sensors | Derived |
 | `power_state.yaml` | house_power_health, power_state, inverter health, freq/temp; iron/vacuum-dock shared-plug power-signature split (2026-10-18, see Plug Device Change Log) | State |
-| `power_statistics.yaml` | Rolling average sensors + solar forecast accuracy + 4-state weather correlation + season factor (P6 2026-06-14) | Derived |
+| `power_statistics.yaml` | Rolling average sensors + solar forecast accuracy + 4-state weather correlation + season factor (P6 2026-06-14); 2026-12-05 (Issue 45, BUG-PWR-FCACC01): `solar_forecast_accuracy_7d`, `inverter_production_7d_stdev`, `house_load_7d_mean` repointed from live-updating sensors to new once-daily `solar_ratio_daily_final` (21:00), `solar_production_daily_final` (21:00), `house_load_daily_final` (23:50) trigger-template sensors, so the `sampling_size: 7` statistics actually mean 7 days, not 7 updates; 337 lines | Derived |
 | `power_strategy.yaml` | power_strategy, power_strategy_status, severity | Decision |
 | `power_automations.yaml` | Power domain automations — migrated from automations.yaml; includes `pool_pump_solar_control` + `automation.pool_manual_run`/`script.pool_manual_run` (added 2026-09-11, mirrors geyser's manual run) + `manual_run_stale_flag_watchdog` (pool+geyser stuck-flag recovery, 2026-10-26) | Automation |
+| `overload_shedding.yaml` | Grid-off load shedding (Issue 44, BUG-PWR-OVERLOAD01, 2026-12-05): air fryer → pool → geyser → borehole (unless tank ≤ `water_depth_minimum_safety`) → Luke aircon fan → office aircon fan, one per 12s above `overload_shed_limit_w` (9000W default); warning + manual "Shed next item now" notification button from `overload_warn_limit_w` (7000W) while grid is off; grid-on warning only above `overload_warn_limit_w`; shed items held off until grid back 5 min, then released with no auto-restore; 299 lines; not yet live-tested in a real outage | Automation |
 | `geyser_automations.yaml` | Geyser heat pump scheduling — 11 automations (turn_on, morning_backstop, turn_off, sports_night_scheduler, manual_run, heat_up_duration_capture, reached_temp_tracker, period_energy_snapshot, daily_minimum_check, morning_override_midday_clear, switch_unavailable_alert) + script.geyser_manual_run (E2 2026-06-14; E4 retrofit: orchestrator gate, midday solar-gated, at-temp proxy, window helpers, emergency off; grown to 10 automations across E5-E10 + BUG-PWR-GEYSER01-06 — count corrected 2026-09-15, was stale at "4" since at least E4; E11/E12 2026-09-23: reheat-message cause softened, `staff_on_site` replaces hardcoded Mon/Thu, `geyser_sports_night_override` added to sports_night_scheduler; 2026-10-27 Issue 41: Branch 3 midday-reached-temp skip, seasonal weekday start trigger split; 2026-12-05: 11th automation `geyser_switch_unavailable_alert` added (BUG-PWR-POOLOFF01 follow-up, Issue 43); 2449 lines, count corrected from stale "2334") | Automation |
 | `power_contract.yaml` | Documentation notes only — no executable YAML | Docs |
 | `battery_runtime.yaml` | Program-aware battery runtime, severity, confidence | Derived |
@@ -867,14 +868,21 @@ sensor.inverter_production_7d_total   kWh  intermediate: change/7d on inverter_t
 sensor.inverter_production_30d_total  kWh  intermediate: change/30d on inverter_total_production (EXCLUDED recorder)
 sensor.inverter_production_7d_mean    kWh  7-day rolling mean of daily PV production (template: 7d_total/7)
 sensor.inverter_production_30d_mean   kWh  30-day rolling mean of daily PV production (template: 30d_total/30)
-sensor.inverter_production_7d_stdev   kWh  7-day std dev of daily production (CV signal for solar_weather_correlation)
+sensor.inverter_production_7d_stdev   kWh  7-day std dev of daily production (CV signal for solar_weather_correlation).
+                                           Fixed 2026-12-05 (Issue 45): samples sensor.solar_production_daily_final
+                                           (written once at 21:00), not inverter_today_production directly.
 sensor.house_load_24h_mean            W    24h rolling mean load power (used by P4 grid charge heuristic)
-sensor.house_load_7d_mean             kWh  7-day mean of daily load consumption (seasonal comparison)
+sensor.house_load_7d_mean             kWh  7-day mean of daily load consumption (seasonal comparison). Fixed
+                                           2026-12-05 (Issue 45): samples sensor.house_load_daily_final (23:50),
+                                           not inverter_today_load_consumption directly.
 sensor.solar_vs_forecast_ratio_today  %    Today actual / Solcast forecast today. 10am guard: returns 100 before 10am.
                                            Distinct from solar_vs_forecast_ratio_7d (7d mean/forecast) and
                                            solar_vs_forecast_ratio in energy_helpers.yaml (no 10am guard).
-sensor.solar_forecast_accuracy_7d     %    7-day statistics mean of solar_vs_forecast_ratio_today.
-                                           Primary ratio_7d input to solar_weather_correlation.
+sensor.solar_forecast_accuracy_7d     %    7-day statistics mean of solar_ratio_daily_final (one sample/day,
+                                           written 21:00). Fixed 2026-12-05 (Issue 45, BUG-PWR-FCACC01):
+                                           previously sampled solar_vs_forecast_ratio_today directly, which
+                                           updates many times a day, so the "7-day mean" was really the mean
+                                           of the last 7 updates. Primary ratio_7d input to solar_weather_correlation.
 sensor.solar_vs_forecast_ratio_7d     %    Legacy: 7d_mean / today's Solcast forecast. Retained for
                                            backward compat — dashboards may reference it.
 sensor.solar_weather_correlation           4-state: excellent / good / poor / degraded
@@ -3829,6 +3837,9 @@ Before modifying any of these files, audit the listed dependents:
 
 ---
 
+*Last updated: 2026-12-05 — Issue 44 (BUG-PWR-OVERLOAD01): grid-off overload shedding built
+(`overload_shedding.yaml`, new file). Issue 45 (BUG-PWR-FCACC01): `solar_forecast_accuracy_7d` +
+`inverter_production_7d_stdev` + `house_load_7d_mean` fixed to sample once/day instead of once/update.*
 *Last updated: 2026-06-14 (Session F — dashboard pass)*  
 
 ---
@@ -3915,14 +3926,17 @@ each one:
    Fix: override `fixedrange: false` on the specific `layout.yaxis` (the `defaults.yaxes`
    block sets it true broadly) so it re-fits after each zoom instead of freezing.
 
-### Known P6 Statistics Sensor Issue
+### Known P6 Statistics Sensor Issue — historical, registry issue only (resolved by 2026-06 restart)
 
-Three statistics sensors defined in `power_statistics.yaml` are NOT appearing in the HA entity registry after two restarts:
-- `sensor.inverter_production_7d_stdev` (standard_deviation of inverter_today_production)
-- `sensor.house_load_7d_mean` (mean of inverter_today_load_consumption)
-- `sensor.solar_forecast_accuracy_7d` (mean of solar_vs_forecast_ratio_today)
+Three statistics sensors defined in `power_statistics.yaml` did NOT appear in the HA entity registry after two restarts:
+- `sensor.inverter_production_7d_stdev`
+- `sensor.house_load_7d_mean`
+- `sensor.solar_forecast_accuracy_7d`
 
-The YAML parses correctly. Pre-existing statistics sensors load as 'unavailable'. HA logs show no error. Investigation needed: check if statistics platform rejects standard_deviation characteristic in HA 2026.6, or if source entity incompatibility is the cause. Dashboard cards that reference these sensors will show "unavailable" — acceptable until resolved.
+The YAML parsed correctly; cause was never conclusively identified, resolved itself by a later restart.
+**Unrelated to Issue 45 (2026-12-05):** that issue was these same three sensors existing and running, but
+sampling the wrong source entity (one that updates many times a day instead of once) — fixed by repointing
+them at new once-daily `*_daily_final` sensors, see File Inventory above.
 *Updated by: Deep audit — all 22 power package files read, POWER_DEPENDENCY_ANALYSIS.md incorporated, watchman cross-referenced, legacy automations checked*
 *Last updated: 2026-09-03 — Debug dashboard energy-bug session (dashboard-only, no package
 YAML changed): 3 `custom:plotly-graph` cards fixed (cumulative-not-periodic energy figures

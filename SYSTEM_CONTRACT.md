@@ -143,6 +143,9 @@ Telegram mirror  →  notify.telegram_bot_5527
 | `sensor.home_context` | context | dashboard | ✅ self-contained — no longer depends on `sensor.security_mode` (BUG-CTX03 fixed 2026-04-30; doc-drift corrected 2026-08-21, see CONTEXT_CONTRACT.md) |
 | `sensor.weather_api_health` | weather | dashboard | ✅ |
 | `sensor.printer_cartridge_state` | office | dashboard | ✅ `binary_sensor.printer_cartridge_low` fixed (BUG-INF01, 2026-06-19; doc-drift corrected 2026-08-21) |
+| `switch.borehole_pump` | water | power (`overload_shedding.yaml`, grid-off load shedding, 2026-12-05 — first write access by Power; previously read-only for energy tracking) | ✅ new 2026-12-05, not yet live-tested |
+| `input_boolean.water_refill_aborted_due_to_safety` | water | power (`overload_shedding.yaml` sets it when it sheds the borehole pump, 2026-12-05, reusing water's own safety-abort flag per its lifecycle contract) | ✅ new 2026-12-05 |
+| `climate.office_aircon_port_office` / `climate.luke_bedroom_aircon_port_lukes_room` | integrations (aircon) | power (`overload_shedding.yaml` sets `fan_only` as the last two shed steps, 2026-12-05 — first cross-domain control of these entities) | ✅ new 2026-12-05, not yet live-tested |
 
 ---
 

@@ -32,9 +32,10 @@ names) and only listed 10 of the live 26. See POWER_CONTRACT.md Section 2 for th
 inventory with roles; abbreviated here:**
 
 ```
-packages/power/  (26 files)
+packages/power/  (27 files)
   power_helpers.yaml, power_templates.yaml, power_state.yaml, power_statistics.yaml,
   power_strategy.yaml, power_automations.yaml, power_core.yaml, power_contract.yaml,
+  overload_shedding.yaml (new 2026-12-05 — grid-off load shedding, Issue 44),
   geyser_automations.yaml, load_control.yaml, load_shedding.yaml (empty, migrated),
   battery_runtime.yaml, battery_state.yaml,
   energy_core.yaml, energy_helpers.yaml, energy_state.yaml,
