@@ -7,7 +7,7 @@
 
 - [ ] **2026-12-05 — Notification click-through re-verified (NOTIFICATIONS_CONTRACT).** 14 `click_url`
       overrides added + 1 dead URI fixed. Pending: tap a real push. Dashboard power-flow cards still link
-      to non-existent `/dashboard-home/energy` (not changed).
+      to `/dashboard-operations/power-details` (fixed same day).
 
 - [ ] **2026-12-05 — Alerts: Home alert block now a collapsed expander; known-problem extension open.**
       `lovelace.dashboard_overview` (Global summary as title card; backup `.bak.20261205_alerts_expander`),
@@ -33,8 +33,8 @@
       **Open — `sensor.solar_forecast_accuracy_7d` is wrong:** `sampling_size: 7` keeps the last 7
       updates (not 7 days) of a production-so-far / full-day-forecast ratio. Feeds
       `solar_weather_correlation`. **Fixed 2026-12-05** (samples `sensor.solar_ratio_daily_final` at 21:00);
-      check after 21:00 and again after 7 days. Same flaw still open in
-      `inverter_production_7d_stdev` and `house_load_7d_mean`.
+      `inverter_production_7d_stdev` and `house_load_7d_mean` fixed the same way (21:00 / 23:50).
+      Check 6 Dec that all three have values and `inverter_production_7d_total` is available again.
 
 - [ ] **2026-12-05 — Power: both inverters tripped twice on 1 Dec during a grid outage
       (BUG-PWR-OVERLOAD01, POWER_CONTRACT Issue 44).** ~11:45 at ~8 kW and ~12:04 at 11.7 kW.

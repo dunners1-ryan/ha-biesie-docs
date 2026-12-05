@@ -3440,7 +3440,8 @@ times a day and compares production so far with the full-day forecast. Earlier r
 
 **Fix:** the mean now samples `sensor.solar_ratio_daily_final` (written once at 21:00). It rebuilds over
 7 days; until the first sample, consumers default to 100. `inverter_production_7d_stdev` and
-`house_load_7d_mean` have the same sampling flaw and are NOT fixed.
+`house_load_7d_mean` had the same flaw, fixed the same day: they sample `solar_production_daily_final`
+(21:00) and `house_load_daily_final` (23:50).
 
 ---
 
