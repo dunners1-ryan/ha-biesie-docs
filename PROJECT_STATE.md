@@ -35,6 +35,8 @@
       "healthy" for the whole outage. New `automation.tuya_cloud_offline_alert`: warns after 15 min,
       reloads Tuya if the internet is up (or once it has been back 10 min), and sends a message on
       recovery. Template entities + automations reloaded; health = healthy, age live.
+      Geyser: `automation.geyser_switch_unavailable_alert` added, the same as the pool one (30 min,
+      last known state in the message, quiet during whole-Tuya outages). Automations reloaded.
 
 - [ ] **2026-11-25 — Aircon: unaccounted-load read-out, setpoint + settings-reset fixes, first night review.**
       New `sensor.aircon_unaccounted_load` = house − baseline − modelled aircon (floored at 0; signed

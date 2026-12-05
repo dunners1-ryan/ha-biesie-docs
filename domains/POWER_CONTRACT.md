@@ -3426,6 +3426,10 @@ season. Pending: next summer-day last-sun transition (confirm pool + water both 
 **Follow-up (same day):** `tuya_cloud_health` reported healthy during the total outage.
 Fixed as INFRA_CONTRACT BUG-INFRA-TUYA02 (new `offline` state + `tuya_cloud_offline_alert`).
 The pool switch alert stays quiet when the whole of Tuya is offline, so you don't get duplicates.
+`automation.geyser_switch_unavailable_alert` (geyser_automations.yaml) was added the same day,
+mirroring the pool alert: warn after 30 min unavailable, including the last known state (on → may
+keep heating; off → may go cold), and send an info message on return. It also stays quiet during a
+whole-Tuya outage.
 
 ## 12. Error Signatures (Watchman-Confirmed)
 
