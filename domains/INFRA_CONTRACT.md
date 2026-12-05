@@ -366,10 +366,9 @@ integration also manages:
 ---
 
 ### Midea portable aircons — `aircon.yaml` (2026-11-24)
-Office (`climate.office_aircon_port_office`, live) and Luke's room (placeholder ids, unit not
-yet added). Provides `sensor.aircon_{office,luke,total}_power`, `aircon_house_load_share`,
+Office (`climate.office_aircon_port_office`) and Luke's room (`climate.luke_bedroom_aircon_port_lukes_room`). Power is MODELLED (coil-temp based) — see PROJECT_STATE 2026-11-24 evening; files aircon{,_helpers,_templates,_automations}.yaml. Provides `sensor.aircon_{office,luke,total}_power`, `aircon_house_load_share`,
 `aircon_power_source`, `aircon_active_count`, `input_number.aircon_*_rated_watts` and
-`script.aircon_apply_preset`. Power falls back to an estimate when the unit reports 0 W
+`script.aircon_apply_preset` (re-sends setpoint 5 s after fan/preset). `sensor.aircon_unaccounted_load` = house − `aircon_baseline_{day,night}_watts` − modelled aircon. Aircon input_number/input_datetime have no `initial:` on purpose. Power falls back to an estimate when the unit reports 0 W
 (`source` attribute = reported/estimated/idle). UI: Operations → Aircon view; Home → Aircon
 Summary expander. See PROJECT_STATE 2026-11-24 for open items.
 

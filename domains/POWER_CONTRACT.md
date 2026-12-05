@@ -1123,7 +1123,7 @@ Section 2 (Cross-Domain Dependency Matrix) and WATER_CONTRACT.md Issue 23/24.
 - **Turn off (target met — Branch 4)**: daily run hours >= season target — enforces minimum run time.
 - Minimum run time guards prevent short cycles (pump must run `pool_minimum_run_minutes` before most turn-offs). Does NOT apply to 16:00 hard stop, grid-offline, last-sun, or loadshedding_critical branches.
 - Season logic (2026-10-23): 4-season + good-solar target — see "Pool target — 4 seasons + solar" above. Pool no longer reads `sensor.season_bucket`.
-- **Manual run (added 2026-09-11 — mirrors geyser's manual run):** `script.pool_manual_run` (dashboard button "Run Pool Now", `appliance-control` view) sets `input_boolean.pool_manual_run_active` on, which triggers `automation.pool_manual_run` (power_automations.yaml). Turns the pump on immediately via `switch.turn_on`, waits up to `input_select.pool_manual_run_duration` (30/60/90/120 min) for the switch to go off on its own, then force-turns it off and clears the active flag. Runs independently of `load_control_pool_enabled` and every gate above — an explicit "run it anyway" request. Branch 5 (turn-on) additionally checks `pool_manual_run_active == off` so the scheduled solar logic doesn't fight a run already in progress, but none of `pool_pump_solar_control`'s turn-off branches (grid-offline protection, `loadshedding_critical`, daily target reached, etc.) are bypassed — if one of them turns the pump off early, `pool_manual_run`'s own wait just sees the switch go off and completes gracefully instead of timing out. **2026-10-26 (Issue 40, BUG-PWR-POOLMANUAL01):** the script now pre-flights (clears a stale flag, refuses with a reason if already running / automation disabled / switch unavailable) and verifies the pump reports ON within 90s, notifying the diagnosed cause if not; the automation aborts and clears the flag if the pump is not ON within 60s; `manual_run_stale_flag_watchdog` clears any pool/geyser flag left ON with no run in progress (restart/reload). Same pattern as `automation.geyser_manual_run` below, except pool has no verified-turn-on/off wrapper (uses plain `switch.turn_on`/`switch.turn_off` with `continue_on_error: true`, matching this automation's existing convention — see BUG-INFRA-TUYA01 in the bug catalog below).
+- **Manual run (added 2026-09-11 — mirrors geyser's manual run):** `script.pool_manual_run` (dashboard button "Run Pool Now", `appliance-control` view) sets `input_boolean.pool_manual_run_active` on, which triggers `automation.pool_manual_run` (power_automations.yaml). Turns the pump on immediately via `switch.turn_on`, waits up to `input_select.pool_manual_run_duration` (30/60/90/120 min) for the switch to go off on its own, then force-turns it off and clears the active flag. Runs independently of `load_control_pool_enabled` and every gate above — an explicit "run it anyway" request. Branch 5 (turn-on) additionally checks `pool_manual_run_active == off` so the scheduled solar logic doesn't fight a run already in progress, but none of `pool_pump_solar_control`'s turn-off branches (grid-offline protection, `loadshedding_critical`, daily target reached, etc.) are bypassed — if one of them turns the pump off early, `pool_manual_run`'s own wait just sees the switch go off and completes gracefully instead of timing out. **2026-10-26 (Issue 40, BUG-PWR-POOLMANUAL01):** the script now pre-flights (clears a stale flag, refuses with a reason if already running / automation disabled / switch unavailable) and verifies the pump reports ON within 90s, notifying the diagnosed cause if not; the automation aborts and clears the flag if the pump is not ON within 60s; `manual_run_stale_flag_watchdog` clears any pool/geyser flag left ON with no run in progress (restart/reload). Same pattern as `automation.geyser_manual_run` below, except pool has no verified turn-on wrapper (plain `switch.turn_on` with `continue_on_error: true`). **Turn-off is verified since 2026-12-05:** every pool turn-off goes through `script.pool_verified_turn_off`, and `pool_pump_after_hours_watchdog` turns off any after-hours run (Issue 43, BUG-PWR-POOLOFF01).
 - `sensor.pool_pump_control_status` updated E3: reads orchestrator state as primary reason string (priority 1→11 ordered display).
 - `sensor.solar_available_surplus` (power_state.yaml) is the canonical solar headroom sensor — Watts (pv_power − load_power). Note: `sensor.solar_surplus_available` (solar_core.yaml) is a boolean string True/False — NOT a Watts value. Use `solar_available_surplus` in all appliance automations.
 - All notifications via `script.notify_power_event` (severity: information/warning, subsystem: energy).
@@ -3388,6 +3388,44 @@ season. Pending: next summer-day last-sun transition (confirm pool + water both 
 
 ---
 
+### Issue 43 — ✅ FIXED 2026-12-05: BUG-PWR-POOLOFF01 — 16:00 pool turn-off never reached the plug; pump ran until 21:43
+
+**Priority: HIGH | Status: deployed, Reload Scripts + Automations done 2026-12-05**
+
+**Incident (2026-12-03/04):**
+- Thu 3 Dec ~12:45 → Fri 4 Dec ~13:00: fibre internet outage. `switch.pool_pump_switch` (Tuya Cloud)
+  was `unavailable` 3 Dec 12:47 → 4 Dec 12:58. Branch 5 needs the switch to read `off`, so no solar
+  run could start (09:55–12:00 on 4 Dec had ~6 kW headroom, orchestrator normal). Nothing alerted:
+  `sensor.tuya_last_activity_age` skips unavailable entities and reads 0 → `tuya_cloud_health` =
+  healthy when *every* Tuya entity is unavailable.
+- 4 Dec 13:09 HA restart; switch back `off`. First re-evaluation was the 14:00 tick → pump ON
+  (headroom 6.2 kW, SOC 65%). This is why the start was late.
+- 4 Dec 16:00 Branch 0 called `switch.turn_off` and sent "Pool pump off — solar window closed
+  (119/300 min)". **The command was never delivered.** The switch kept reporting `on` and
+  `sensor.pool_pump_power` read ~1.1 kW continuously until a manual turn-off at 21:43:59
+  (~5.7 h, ~6.4 kWh off-solar). `continue_on_error: true` hid any error. Nothing re-checked, and
+  no pool logic runs between 16:00 and 08:00.
+
+**Fix (power_automations.yaml, load_control.yaml):**
+1. `script.pool_verified_turn_off` (reason field): turn_off → wait 2 min for switch `off` AND
+   power < 150 W → retry → wait 2 min → `script.tuya_reload_and_verify` + third attempt → wait
+   2 min → critical alert. All 6 turn-off branches of `pool_pump_solar_control`, the end of
+   `pool_manual_run`, and `load_control_pool_turn_off_on_disable` now route through it (via
+   non-blocking `script.turn_on` from the queued solar automation).
+2. `automation.pool_pump_after_hours_watchdog`: from 16:05 to 07:55, every 15 min (plus on
+   switch on / power > 150 W for 5 min), if the pump is running with
+   `load_control_pool_enabled` ON and no manual run → warning + verified turn-off. It also
+   catches the plug powering back on after an outage. Deliberate evening runs must use
+   "Run Pool Now".
+3. `automation.pool_pump_switch_unavailable_alert`: warns after 30 min unavailable, and sends an
+   info message when the switch is back (only if it was out > 30 min).
+4. `pool_pump_solar_control` new trigger `switch_recovered` (unavailable → off for 2 min) runs
+   the evaluation as soon as the plug returns, so it doesn't wait for the next hourly tick. The
+   default "no change" notification is suppressed for this trigger.
+
+**Open:** `tuya_cloud_health` still reports healthy during a total Tuya outage (see
+INFRA_CONTRACT BUG-INFRA-TUYA01). Only the pool now has its own unavailable alert.
+
 ## 12. Error Signatures (Watchman-Confirmed)
 
 These entities appear in watchman_report.txt as missing or unavailable. Map these to the issues above.
@@ -3837,6 +3875,7 @@ with a seasonal 3-tier sensor (14:00 winter / 14:45 spring-autumn / 15:00 summer
 as Issue 41's geyser morning-start sensor; shared with water (WATER_CONTRACT Issue 23/24) —
 pool pump's Branch 2b + `pool_pump_control_status` and water's 3 consumers all moved to the new
 sensor. Entity Reference, cross-domain note, and both pool-pump prose lines reconciled.*
+*Last updated: 2026-12-05 — Issue 43 (BUG-PWR-POOLOFF01): verified pool turn-off script, after-hours watchdog, switch-unavailable alert, switch_recovered trigger.*
 *Last updated: 2026-10-27 — Issue 41: geyser 17:30 early start skipped when tank reached temp at midday (not staff days); status/midday_adequacy display fixes; weekday start 3-tier (summer 05:00 / spring+autumn 04:50 / winter 04:00) via new sensor.geyser_morning_start_today + 2 helpers. Issue 40 entry inserted (missed its anchor on 2026-10-26).*
 *Last updated: 2026-10-26 — Issue 40 (BUG-PWR-POOLMANUAL01) closed: stuck pool manual-run flag (killed mid-run by a reload) blocked solar pool runs 23–26 Oct; stale-flag watchdog (pool+geyser), Run Pool Now pre-flight + start verification with cause diagnosis, status sensor shows manual-run states.*
 *Last updated: 2026-10-23 — Pool target reworked to 4-season + solar/weather-aware logic

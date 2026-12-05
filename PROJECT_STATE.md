@@ -5,6 +5,103 @@
 
 ## ⚠️ OPEN TODO
 
+- [ ] **2026-12-05 — Power: pool ran until 21:43 on 4 Dec. The 16:00 turn-off never reached the
+      plug (POWER_CONTRACT Issue 43, BUG-PWR-POOLOFF01).** Fibre outage Thu 3 Dec ~13:00 → Fri 4 Dec
+      ~13:00: the switch was unavailable for 24 h, so the pump started late (14:00 tick after
+      recovery). At 16:00 `switch.turn_off` was called but the pump kept drawing ~1.1 kW until a manual
+      turn-off at 21:43. Fixed: `script.pool_verified_turn_off` (retry → Tuya reload → critical alert)
+      on every pool turn-off; `automation.pool_pump_after_hours_watchdog` (16:05–07:55, 15-min) turns
+      off any after-hours run unless Run Pool Now is active; `automation.pool_pump_switch_unavailable_alert`
+      (30 min); `switch_recovered` trigger re-evaluates as soon as the plug is back. Config check OK;
+      scripts + automations reloaded live.
+      **Verify:** after today's/tomorrow's 16:00 stop, check the logbook for "Pool Pump Control"
+      entries (no retry lines expected).
+      **Open:** `tuya_cloud_health` still shows healthy during a total Tuya outage (age sensor
+      ignores unavailable entities). Consider fixing it in `core/tuya_health.yaml`.
+
+- [ ] **2026-11-25 — Aircon: unaccounted-load read-out, setpoint + settings-reset fixes, first night review.**
+      New `sensor.aircon_unaccounted_load` = house − baseline − modelled aircon (floored at 0; signed
+      `difference` attribute); `input_number.aircon_baseline_{day,night}_watts` (1400 / 900 W,
+      night 22:00–06:00). On Operations → Aircon (card, settings, 12h chart). Rated watts 1350→1550,
+      eco factor 1.0. Fixed: fan/preset commands restored the unit's old setpoint (sleep preset ended
+      at 22 not 25) — temperature now re-sent 5 s later. Fixed: `initial:` removed from aircon
+      input_number/input_datetime so tuned values survive restart/reload.
+      **Open (saver strategy):** unit's indoor sensor swings ~5 °C within ~12 min of the compressor
+      stopping (21.5→27.0), so cool-back-on cycles too often before 23:00; proposed longer
+      minimum fan-only time / window from night start — awaiting user decision. Saver vs sleep
+      not yet compared on a clean night. Sleep mode raised setpoint ~1 °C per 30 min (24→26).
+- [ ] **2026-11-24 (evening) — Aircon v2: Luke added, modelled power, weather-aware pre-cool, Luke
+      pre-night cool-down, holiday/constraint gates, night-strategy A/B.**
+      Luke's unit is now in HA as `climate.luke_bedroom_aircon_port_lukes_room` (area prefix; earlier
+      placeholder ids replaced everywhere). **Midea power/compressor sensors are useless** (0 W, 255
+      sentinels) → `sensor.aircon_{office,luke}_power` are MODELLED from mode + preset + compressor
+      state inferred from the real `indoor_coil_temperature` (coil ≤ room−6 = cooling, ≥ room+8 =
+      heating; temp-vs-setpoint fallback). Watts helpers: `input_number.aircon_{office,luke}_rated_watts`
+      (cool), `aircon_heat_watts`, `aircon_fan_watts`, `aircon_eco_factor` — tune against the house
+      meter. **Datasheet check (Midea MPPX-12CRN7-QB6, user-supplied brochure, same evening):** cooling
+      input 1350 W (compressor 1065 W + fans ≈285 W), rated max 1600 W, fixed-speed compressor → defaults
+      corrected to cool 1350 W / heat 1400 W (not published, ≤1600 max) / fan-idle 70 W (not published,
+      estimate) / eco-sleep factor 0.95 (fixed-speed can't throttle); earlier 1000/1100/60/0.8 were guesses.
+      **Bug found + fixed same session:** the first version of the power sensors used template
+      `variables:` — those do NOT register entity dependencies, so the sensors would not have updated
+      when climate/coil/helper values changed (only on reload). Logic is now inline in the state/attribute
+      templates (verified: changing a watts helper updates the sensor live). Avoid `variables:` for
+      anything that reads entity states in template entities.
+      Energy: `sensor.aircon_*_energy` (integration) + daily utility meters + Luke night meter
+      (resets 23:00), `sensor.aircon_energy_share_today` vs `house_load_energy_daily`.
+      **⚠️ Needs ONE HA RESTART** for the new `integration` sensors + `utility_meter`s (everything else
+      reloaded live). Until then the "Today's aircon energy" card shows a placeholder and the 06:05
+      Luke night summary reads 0.
+      **Weather-aware office pre-cool:** trigger-based `sensor.aircon_weather_outlook` (OWM daily
+      forecast via `weather.get_forecasts` every 30 min + Solcast sun index) → factor 0.75–1.4
+      (hot/sunny >1 start earlier; rainy/cloudy <1 start later). Lead = ceil((room−20)/neutral_rate ×
+      factor)+5, clamp 10–75. Learned rate is now weather-normalised (measured × factor at start).
+      Today's reading: rainy, high 26.2 °C → 0.93. Sensor shows `unknown` until its first 30-min tick.
+      **Luke pre-night cool-down:** 21:00 (`input_datetime.aircon_luke_precool_time`), only if unit is
+      OFF, room > 25 °C, spring/summer; cool to 23 °C then fan-only; night saver takes over 23:00.
+      Own toggle `input_boolean.aircon_luke_precool_enabled` (turn off when Luke isn't home).
+      **Gates:** `binary_sensor.aircon_automations_paused` (= `input_boolean.holiday_mode`) blocks office
+      pre-cool and all Luke automations (office absence-off still runs — it only turns aircon off);
+      `binary_sensor.aircon_power_constrained` (grid offline AND orchestrator conserve/critical/
+      loadshedding OR SOC ≤ conserve threshold) blocks both pre-cools.
+      **Luke night strategy A/B:** `input_select.aircon_luke_night_strategy` = `saver` (fan-when-cool,
+      sleep-cool above 25) or `sleep_auto` (auto + sleep preset all night); 06:05 audit line logs
+      modelled kWh since 23:00 per strategy — compare after a few nights.
+      Dashboard (Operations → Aircon → Automations): holiday/constraint banner, all toggles + audit text,
+      strategy selector, weather line, settings, 48h logbook; Home Aircon Summary expander updated.
+      Files: `packages/integrations/aircon{,_helpers,_templates,_automations}.yaml`.
+      **Pending:** nothing has fired live yet; verify `sensor.aircon_weather_outlook` populates at the
+      next :00/:30, tomorrow's pre-cool audit line, tonight's Luke 21:00 skip/start decision, and the
+      modelled W against the house meter when only one unit runs.
+
+- [ ] **2026-11-24 (later) — Aircon automations: office pre-cool + night absence-off, Luke night
+      saver; Luke's unit NOT yet in HA; dashboard now Style 1 + labelled controls.**
+      New files `packages/integrations/aircon_{helpers,templates,automations}.yaml`: 7 automations
+      + `script.aircon_audit` (writes `input_text.aircon_*_audit` + a logbook line per action).
+      Enable switches (on Operations → Aircon → Automations, with audit text, settings and a 48h
+      logbook): `input_boolean.aircon_office_precool_enabled`, `aircon_office_absence_off_enabled`,
+      `aircon_luke_night_saver_enabled` (all set ON).
+      **Office pre-cool:** work days only (`binary_sensor.workday_sensor`); starts at
+      ready_time − lead, lead = `sensor.aircon_office_precool_lead_min` = ceil((temp−20)/rate)+5,
+      clamped 10–75. Cool @20 °C fan high; hands over to **auto @22 °C, fan auto** on reaching 20 °C or
+      at 08:00. Learned rate `input_number.aircon_office_cool_rate` seeded 0.15 °C/min (one clean
+      run 2026-11-24: ~28→22.5 °C in ~29 min ≈ 0.19), updated by EMA 0.7/0.3 after each real run.
+      **Office absence-off:** `binary_sensor.office_occupied` off 30 min, 18:00–05:00 → aircon off.
+      **Luke night saver:** 23:00 → sleep-mode cooling if >25 °C in spring/summer (`sensor.season`)
+      else fan-only/silent; while cooling below 24 °C for 15 min → fan-only; above 25 °C for 10 min
+      (spring/summer, 23:00–06:00, unit in fan_only/auto) → sleep-mode cooling back on. Manually
+      "off" is respected.
+      **OPEN:** (1) Luke's unit is on the LAN (10.10.1.146, appliance 150633096328331) but NOT added
+      to HA — adding via the Midea integration with the *preset* login fails `token_unavailable`;
+      needs the integration's "account" login (user's Midea/NetHome credentials) or manual
+      token/key. Add it in the UI, confirm the entity id is `climate.luke_bedroom_aircon_port_lukes_room`
+      (else replace in aircon.yaml, aircon_automations.yaml, dashboards), then **Reload Automations**
+      — the two Luke numeric_state triggers log "unknown entity" until the entity exists.
+      (2) Nothing here has run live yet (first pre-cool = next work-day morning; absence-off = tonight).
+      (3) Cooling-rate model is from one noisy run; check the audit after the first few mornings.
+      Dashboards: control page = Core thermostat dial + Simple Thermostat labelled controls; Home
+      Aircon Summary expander uses Bubble Card per room. Backups `.storage/*.bak.20261124_*`.
+
 - [ ] **2026-11-24 — Aircon: Midea portable units (Office live, Luke's room pending) — new
       `packages/integrations/aircon.yaml`, Operations "Aircon" view, Home dashboard expanders.**
       User: new Midea portable aircons for Office and Luke's room; wanted a control view in
@@ -22,8 +119,8 @@
       Dashboards pushed via `lovelace/config/save`; backups
       `.storage/lovelace.dashboard_{operations,overview}.bak.20261124_aircon`.
       **Open / caveats:**
-      1. **Luke's unit entity ids are PLACEHOLDERS** (`climate.luke_bedroom_aircon_port_luke`,
-         `sensor.luke_bedroom_aircon_port_luke_{real_time_power,total_energy_consumption}`) —
+      1. **Luke's unit entity ids are PLACEHOLDERS** (`climate.luke_bedroom_aircon_port_lukes_room`,
+         `sensor.luke_bedroom_aircon_port_lukes_room_{real_time_power,total_energy_consumption}`) —
          unit not added yet. Replace in `aircon.yaml` (template sensors + script `rooms` map)
          and in the Aircon view / Home expander once the real ids exist.
       2. **Office unit reports 0 W real-time power** (and sentinel 255 compressor values) while
