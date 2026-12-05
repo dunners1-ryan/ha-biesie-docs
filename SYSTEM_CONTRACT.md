@@ -107,6 +107,7 @@ Telegram mirror  →  notify.telegram_bot_5527
 | `input_boolean.system_startup` | core (core_helpers) | presence (confidence gate) | ✅ |
 | `input_boolean.guest_mode` | context | security | ✅ (manual + startup-set) |
 | `input_boolean.holiday_mode` | context | security, lighting | ✅ (manual) |
+| `input_boolean.away_mode` | context (away_mode.yaml, 2026-12-05) | power (geyser midday-only), integrations (aircon paused), presence (maid/gardener by date), security (gardener-only doesn't excuse indoor motion), lighting (presence automations paused), alerts (doors high-alert) | ✅ (manual + schedule) |
 | `input_boolean.entertaining_mode` | context | security | ✅ (manual) |
 | `input_boolean.arrival_detected` | presence (helpers) | security | ✅ SET by resolver (MI-04 fixed 2026-05-17; doc-drift corrected 2026-08-21) |
 | `sensor.security_threat_level` | security | security_automations, lighting | ✅ |

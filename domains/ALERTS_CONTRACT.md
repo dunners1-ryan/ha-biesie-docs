@@ -240,6 +240,11 @@ fully correct. All domains route through the central notification script.
 **Note:** ALERTS_CONTEXT.md lists `alerts_core.yaml` and `alerts_device.yaml` — neither
 exists. That context file is stale; this contract is authoritative.
 
+**Note (2026-12-05):** `alerts_temperature.yaml`'s own header explicitly scopes inverter
+temperatures out ("NOT included — separate domain"). That alert now exists, but lives in
+`packages/context/away_mode.yaml`, not in this package — see POWER_CONTRACT.md "Inverter
+Temperature Alert" and CONTEXT_CONTRACT.md "Away Mode". Not gated on `away_mode`; runs all year.
+
 ---
 
 ## Section 3: Alert Pipeline Architecture
@@ -414,6 +419,14 @@ Alert message and `door_alert_notify_active` updated to read only from
   `garage_security_gate_sensor`.
 - **Tier 3 (house control):** `lounge_door_sensor`, `bar_door_sensor`,
   `reading_room_door_sensor`.
+
+**Away Mode override (added 2026-12-05, `context/away_mode.yaml` — see CONTEXT_CONTRACT.md):**
+while `input_boolean.away_mode` is on, every door/gate above gets a floor on its severity rank,
+computed before the normal tiered logic's `ns.rank`: any open door is at least `warning`, and
+escalates to `critical` after 2 min UNLESS `binary_sensor.staff_on_site` is on (maid/gardener/
+visitor). This stacks with (never lowers) whatever the tiered rules above already computed.
+`route_door_sustained_open_escalation`'s trigger list also now includes `away_mode` and
+`staff_on_site` so a staff arrival/departure mid-cycle re-evaluates severity promptly.
 
 ### Temperature Domain — `alerts_temperature.yaml`
 
@@ -993,6 +1006,7 @@ All thresholds are `input_number` entities:
 | Temperature | Devices | Various device temp sensors |
 | Device Power | Infrastructure | `group.device_power_monitored` (includes RPi) |
 | Media | Network | `group.media_devices_uptime` |
+| Doors | Context | `input_boolean.away_mode`, `binary_sensor.staff_on_site` (2026-12-05, Away Mode severity floor) |
 
 ---
 

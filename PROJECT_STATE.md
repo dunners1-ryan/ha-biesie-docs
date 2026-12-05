@@ -32,7 +32,9 @@
       "fibre outage" in the pool/Tuya entries below. Faulty circuit/appliance not identified.
       **Open — `sensor.solar_forecast_accuracy_7d` is wrong:** `sampling_size: 7` keeps the last 7
       updates (not 7 days) of a production-so-far / full-day-forecast ratio. Feeds
-      `solar_weather_correlation`. Fix proposed (sample once daily), not applied.
+      `solar_weather_correlation`. **Fixed 2026-12-05** (samples `sensor.solar_ratio_daily_final` at 21:00);
+      check after 21:00 and again after 7 days. Same flaw still open in
+      `inverter_production_7d_stdev` and `house_load_7d_mean`.
 
 - [ ] **2026-12-05 — Power: both inverters tripped twice on 1 Dec during a grid outage
       (BUG-PWR-OVERLOAD01, POWER_CONTRACT Issue 44).** ~11:45 at ~8 kW and ~12:04 at 11.7 kW.
@@ -41,7 +43,7 @@
       geyser/pool/borehole on grid loss, aircons above a load threshold. Verify fault codes on the
       inverter/Sunsynk Connect.
 
-- [ ] **2026-12-05 — Away Mode built (`packages/context/away_mode.yaml`, 489 lines); schedule armed,
+- [ ] **2026-12-05 — Away Mode built (`packages/context/away_mode.yaml`, 488 lines); schedule armed,
       `away_mode` itself NOT yet turned on live.**
       Master `input_boolean.away_mode` (manual, or `away_schedule_enabled` + `away_start`/`away_end`,
       armed for 09-Dec 09:00 → 23-Dec 08:00). Distinct from `holiday_mode`
@@ -6545,6 +6547,26 @@ input_boolean.media_alert_snoozed                           # alerts_media.yaml
 input_boolean.network_device_down_alert_snoozed             # alerts_network.yaml
 input_boolean.wan_down_alert_snoozed                        # alerts_network.yaml
 input_boolean.wan_degraded_alert_snoozed                    # alerts_network.yaml
+```
+
+### Away Mode (added 2026-12-05 — see CONTEXT_CONTRACT.md "Away Mode")
+```
+input_boolean.away_mode                      # master — house empty, conserve + secure
+input_boolean.away_schedule_enabled          # arms away_start/away_end to drive away_mode
+input_boolean.away_visitor_on_site           # father-in-law etc. — counts as staff; 2h auto-clear
+input_boolean.away_random_lights             # dusk-22:30 random indoor lights while away
+input_boolean.inverter_temp_alerts_enabled   # NOT gated on away_mode — all-year inverter alert on/off
+input_boolean.away_check_{prepaid,vacuum,taps_gas,deliveries,appliances,keys,pond_pets,cameras}
+input_datetime.away_{start,end}
+input_datetime.away_{maid,gardener}_visit_{1,2}  # booked DATES — drive staff trust while away
+input_number.away_water_fill_threshold_percent        # applied while away (default 55%)
+input_number.away_saved_water_fill_threshold_percent  # auto-saved value to restore on exit
+input_text.away_saved_water_profile                   # auto-saved weekday water plan to restore
+input_number.inverter_{dc,ac}_temp_{warning,critical} # 98/105°C DC, 75/82°C AC
+binary_sensor.inverter_temp_{warning,critical}        # 10 min delay_on/off
+automation.away_mode_{schedule,activate,deactivate,visitor_auto_clear,random_lights,random_lights_off}
+automation.inverter_temp_{alert,cleared}
+```
 input_boolean.device_restart_alert_snoozed                  # alerts_network.yaml
 input_boolean.security_alert_snoozed                        # alerts_security.yaml (replaces the
                                                               # security_alert_notify global-mute

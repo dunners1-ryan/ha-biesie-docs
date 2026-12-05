@@ -165,12 +165,12 @@ to suppress false occupancy on restart.
 
 | Entity | Type | Set by |
 |---|---|---|
-| `input_boolean.maid_on_site` | manual/auto | `maid_schedule_start/end` (Mon/Thu) |
-| `input_boolean.gardener_on_site` | manual/auto | `gardener_schedule_start/end` (Sat, 08:00–16:30) |
+| `input_boolean.maid_on_site` | manual/auto | `maid_schedule_start/end` (Mon/Thu — or, while `input_boolean.away_mode` is on, only on dates `input_datetime.away_maid_visit_1/2`; see CONTEXT_CONTRACT.md "Away Mode") |
+| `input_boolean.gardener_on_site` | manual/auto | `gardener_schedule_start/end` (Sat, 08:00–16:30 — same away-mode date override as maid, via `away_gardener_visit_1/2`) |
 | `input_boolean.contractor_on_site` | manual only | Dashboard; reset at 18:00 daily |
 | `input_boolean.staff_on_site_override` | manual only | Dashboard; clears derived sensors. 2h warning + 4h auto-clear safety net (BUG-P14, presence_trust.yaml) |
 | `input_boolean.boundary_permissive_override` | manual only | Dashboard. **Midnight auto-clear added 2026-06-29** (presence_trust.yaml `boundary_permissive_override_midnight_clear`) — single-day exception, no longer persists overnight if forgotten |
-| `binary_sensor.staff_on_site` | derived | maid_on_site OR gardener_on_site (with override) |
+| `binary_sensor.staff_on_site` | derived | maid_on_site OR gardener_on_site OR `away_visitor_on_site` (with override) — visitor added 2026-12-05, Away Mode |
 | `binary_sensor.low_trust_present` | derived | staff_on_site OR contractor_on_site (with override) |
 | `input_boolean.low_trust_present` | **LEGACY MANUAL** | Nothing (commented out in schedules) |
 | `input_boolean.staff_on_site` | **LEGACY MANUAL** | Nothing (never set automatically) |

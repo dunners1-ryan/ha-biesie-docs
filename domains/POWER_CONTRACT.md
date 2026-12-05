@@ -455,6 +455,25 @@ sensor.inverter_grid_frequency   Hz  average of both inverters
 sensor.inverter_load_frequency   Hz  average of both inverters
 ```
 
+### Inverter Temperature Alert (added 2026-12-05 — lives in `context/away_mode.yaml`, NOT a
+power package file; see CONTEXT_CONTRACT.md "Away Mode" and ALERTS_CONTRACT.md Section 7)
+
+Power owns `sensor.inverter_{dc,ac}_temperature` (above); the alert pipeline reading them is a
+context package file because `alerts_temperature.yaml` explicitly scopes inverter temperature out
+("NOT included: Inverter temperatures — separate domain") and this was the first implementation.
+Runs all year, independent of `away_mode` — on/off via `input_boolean.inverter_temp_alerts_enabled`.
+
+| Entity | Threshold | Notes |
+|---|---|---|
+| `binary_sensor.inverter_temp_warning` | DC ≥ `input_number.inverter_dc_temp_warning` (98°C) or AC ≥ `input_number.inverter_ac_temp_warning` (75°C) | 10 min delay_on/off |
+| `binary_sensor.inverter_temp_critical` | DC ≥ `input_number.inverter_dc_temp_critical` (105°C) or AC ≥ `input_number.inverter_ac_temp_critical` (82°C) | 10 min delay_on/off |
+
+Routes via `script.notify_power_event`. Push carries an Open/Close Garage button (recommendation:
+circulate air with the garage door while hot) — never opens the garage automatically; no position
+sensor exists to confirm a safe partial state. Repeats every 30 min while critical. Thresholds set
+from 60-day statistics (DC peaked 104°C, AC 82°C, under normal occupied-house conditions) — not
+manufacturer limits.
+
 ### Inverter Health (power_state.yaml)
 
 ```
@@ -1582,6 +1601,13 @@ automation.unknown_draw_warning
 **Honor tablet notifications**: no separate chime/TTS mechanism exists. Tablets (Honor 10 Dash, Honor X7 Dash) receive push notifications via `mobile_app_honor10_dash` / `mobile_app_honorx7_dash` which are members of all STD_* groups. `script.notify_power_event` at severity critical already reaches both tablets. Individual services available: `notify.honor_10_dash_mobile_app`, `notify.honor_x7_dash_mobile_app`.
 
 ### Geyser Scheduling (power_helpers.yaml + geyser_automations.yaml — E2 2026-06-14; upgraded E4, timing/minimum-check 2026-06-17)
+
+**Away Mode (added 2026-12-05, `context/away_mode.yaml`):** while `input_boolean.away_mode` is
+on, `geyser_turn_on`'s morning branch is gated off (midday branches still fire — the condition
+allows `trigger.id in ['midday','midday_force_check']`), and `geyser_morning_backstop` /
+`geyser_daily_minimum_check` / `geyser_sports_night_scheduler` are all gated off too (sports-night
+clear-at-00:01 still runs). Net effect: geyser heats on the midday solar window only, every day.
+`away_mode_activate` also force-off's the switch outside 11:00–15:00 on entry.
 
 Migrated E2 from automations.yaml. E4 retrofit: orchestrator gate, midday solar gate, at-temperature proxy, window time helpers, morning hard-off, emergency off. 2026-06-17: all hard-off times shifted earlier; adaptive evening start added; daily minimum check added; battery SOC thresholds recalibrated for 48 kWh bank.
 
@@ -3406,11 +3432,15 @@ and ~12:04 (11.7 kW). `power_excess_load_alert_active` only alerts, and watches
 aircon to fan, office aircon to fan; held off until grid back 5 min; warning only with grid on).
 Not yet tested in a real outage.
 
-### Issue 45 — OPEN 2026-12-05: BUG-PWR-FCACC01 — `solar_forecast_accuracy_7d` is not a 7-day figure
+### Issue 45 — ✅ FIXED 2026-12-05: BUG-PWR-FCACC01 — `solar_forecast_accuracy_7d` is not a 7-day figure
 
 `statistics` mean with `sampling_size: 7` over `solar_vs_forecast_ratio_today`, which updates many
 times a day and compares production so far with the full-day forecast. Earlier readings (e.g. 86.8%,
 55.5%) are not meaningful. Feeds `solar_weather_correlation`.
+
+**Fix:** the mean now samples `sensor.solar_ratio_daily_final` (written once at 21:00). It rebuilds over
+7 days; until the first sample, consumers default to 100. `inverter_production_7d_stdev` and
+`house_load_7d_mean` have the same sampling flaw and are NOT fixed.
 
 ---
 

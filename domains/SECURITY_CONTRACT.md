@@ -289,6 +289,22 @@ Once `regionentrance` is primary:
 
 ---
 
+## Away Mode Interaction (added 2026-12-05 — see CONTEXT_CONTRACT.md "Away Mode")
+
+`security_logic.yaml`'s classification ladder gained one variable, `gardener_only_indoor` (true
+when `away_mode` is on, gardener is on site, and neither maid nor the visitor toggle is):
+- RUNG 4 (service_person for grounds/inside motion while staff on site) now excludes this case —
+  a gardener-only visit does NOT explain motion in the main house or bedroom passage.
+- RUNG 8 (critical_intrusion, armed inside zone) and RUNG 8b (holiday escalation) both treat
+  `gardener_only_indoor` as equivalent to "no staff" / holiday, so indoor motion during a
+  gardener-only visit still escalates to critical.
+`security_automations.yaml`'s critical_intrusion push (RUNG 8/8b) now appends a line checking
+whether any outdoor IP camera (`ipcam01`–`ipcam05`) was on, or active in the last 5 min, at push
+time — "Outdoor IP cameras ALSO saw movement" / "No outdoor IP camera saw anything in 5 min —
+check the picture." Per-user design intent: the outdoor-intrusion classifier (RUNG 7) already
+requires `grounds_ai` (an AI camera, not NVR-only) before calling `intruder` — this is informational
+corroboration text on the separate indoor-breach path, not a new gate.
+
 ## Section 2: File Inventory
 
 ### Package Files (`packages/security/`)
