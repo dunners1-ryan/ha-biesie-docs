@@ -5,6 +5,10 @@
 
 ## ⚠️ OPEN TODO
 
+- [ ] **2026-12-05 — Notification click-through re-verified (NOTIFICATIONS_CONTRACT).** 14 `click_url`
+      overrides added + 1 dead URI fixed. Pending: tap a real push. Dashboard power-flow cards still link
+      to non-existent `/dashboard-home/energy` (not changed).
+
 - [ ] **2026-12-05 — Alerts: Home alert block now a collapsed expander; known-problem extension open.**
       `lovelace.dashboard_overview` (Global summary as title card; backup `.bak.20261205_alerts_expander`),
       pushed via `lovelace/config/save`. **Open:** (1) BUILT same day: generic Known Problems with notes
@@ -15,9 +19,9 @@
       is a dead labelled entity. (3) `sensor.sensor_health_alert_context` is an orphan (unavailable, restored).
 
 - [ ] **2026-12-05 (later) — Grid-down overload shedding built (`packages/power/overload_shedding.yaml`),
-      loaded, NOT yet tested live.** Grid off and load > `input_number.overload_shed_limit_w` (7000 W):
+      loaded, NOT yet tested live.** Grid off and load > `input_number.overload_shed_limit_w` (9000 W; warning with a "Shed next item now" button from 7000 W):
       air fryer → pool → geyser → borehole (kept if depth ≤ `water_depth_minimum_safety`) → Luke aircon
-      fan → office aircon fan, one per 12 s. Grid on: warning only above 9000 W. Shed items held off
+      fan → office aircon fan, one per 12 s. Grid on: warning only above 7000 W. Shed items held off
       until grid back 5 min. Correction to the entry below: air-fryer and pool already had
       grid-off + low-SOC cuts; none was load-based. Pool/geyser need Tuya Cloud (internet).
       Cause of the 1 Dec grid loss: prepaid ran out (user).
@@ -36,19 +40,30 @@
       geyser/pool/borehole on grid loss, aircons above a load threshold. Verify fault codes on the
       inverter/Sunsynk Connect.
 
-- [ ] **2026-12-05 — Away Mode built (`packages/context/away_mode.yaml`); NOT yet exercised live.**
+- [ ] **2026-12-05 — Away Mode built (`packages/context/away_mode.yaml`, 489 lines); schedule armed,
+      `away_mode` itself NOT yet turned on live.**
       Master `input_boolean.away_mode` (manual, or `away_schedule_enabled` + `away_start`/`away_end`,
-      preset 09-Dec 09:00 → 23-Dec 08:00; schedule not armed). Distinct from `holiday_mode`
+      armed for 09-Dec 09:00 → 23-Dec 08:00). Distinct from `holiday_mode`
       (holiday AT HOME), which activation forces off. While on: geyser midday only; aircons paused;
       presence lighting/bedtime/unknown-AP automations disabled; maid/gardener by DATE; visitor
-      toggle (2h) counts as staff; any door open = warning, critical after 2 min with no staff;
-      gardener-only visit does not excuse main-house/passage motion; random lights to 22:30; water
-      plan reduced (Wed/Sun Irrigation, Sat Pool, rest Normal) and predictive fill trigger 55%,
-      both restored on exit. All year: inverter temperature alerts (DC 98/105, AC 75/82, 10 min).
-      Indoor intrusion push now says whether an outdoor IP camera also saw movement.
-      Home dashboard: "Away Mode" expander (backup `.storage/lovelace.dashboard_overview.bak.20261205_away`).
+      toggle (`away_visitor_on_site`, 2h auto-clear) counts as staff; any door open = warning, critical
+      after 2 min with no staff; gardener-only visit does not excuse main-house/passage motion; random
+      lights to 22:30; water plan reduced (Wed/Sun Irrigation, Sat Pool, rest Normal) and predictive
+      fill trigger 55%, both restored on exit. Deactivate/activate pushes use `click_url` to the
+      overview dashboard.
+      **All year, NOT gated on away_mode** — `input_boolean.inverter_temp_alerts_enabled` (on) +
+      `binary_sensor.inverter_temp_{warning,critical}` (10 min hold; DC 98/105°C, AC 75/82°C,
+      `input_number.inverter_{dc,ac}_temp_{warning,critical}`) — new alert pipeline; note
+      `alerts_temperature.yaml` explicitly disclaims inverter temps, so this is the first one.
+      Push carries Open/Close Garage button (never opens automatically — no position sensor).
+      Indoor intrusion push (`security_automations.yaml`) now says whether an outdoor IP camera
+      also saw movement in the last 5 min.
+      Home dashboard, 3 expanders above "Home Light & Device Control": **Away Mode** (switches +
+      live checklist), **Away Schedule & Visits** (start/end + maid/gardener visit dates), **Inverter
+      Temperature** (on/off, live readings, thresholds, 24h graph). Backups
+      `.storage/lovelace.dashboard_overview.bak.20261205_{away,split}`.
       **Pending:** live test of on/off before 09-Dec; confirm random dining-room light does not trip
-      cam14; prepaid top-up; remove or review after 23-Dec.
+      cam14; prepaid top-up (14 days left vs 18 needed as of 2026-12-05); remove or review after 23-Dec.
 
 - [ ] **2026-12-05 — Power: pool ran until 21:43 on 4 Dec. The 16:00 turn-off never reached the
       plug (POWER_CONTRACT Issue 43, BUG-PWR-POOLOFF01).** Fibre outage Thu 3 Dec ~13:00 → Fri 4 Dec

@@ -457,6 +457,12 @@ one static default can't be right for all of them, so callers pass their own
 | `alerts_garden.yaml` (all 3 calls) | *not overridden* — no dedicated Garden dashboard view exists; falls back to the Alerts page. Revisit if/when one is added. |
 | `camera_health` (via `notify_security_event` directly, not `notify_system_event`) | already correct — Security Control |
 
+**Re-verified 2026-12-05:** all script defaults and `click_url` overrides resolve to real views; every
+`notify.mobile_app_*` branch carries `clickAction`. Added overrides: Tuya health + GitHub backup → HA System;
+weather → Weather Control (`/operations-debug/weather-control`); staff-override → Presence; snapshot
+retention → Security; Away Mode → Home. Fixed the battery-runtime URI action (`/dashboard-home/solar`,
+no such dashboard → Power Control). Garden still falls back to the Alerts page. Not tested by tapping a push.
+
 **HA public/internal dashboard access — checked, no mismatch found:** all dashboards
 in `lovelace_dashboards` (`dashboard_overview`, `dashboard_operations`, `dashboard_system`,
 `operations_debug`, `map`) have `require_admin: false` and no per-view `visible:`

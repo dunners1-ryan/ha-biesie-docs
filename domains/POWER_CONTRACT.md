@@ -3402,7 +3402,7 @@ and ~12:04 (11.7 kW). `power_excess_load_alert_active` only alerts, and watches
 ---
 
 **Update 2026-12-05:** shedding built in `power/overload_shedding.yaml` (grid off + load above
-`overload_shed_limit_w`: air fryer, pool, geyser, borehole unless tank at minimum safety depth, Luke
+`overload_shed_limit_w` 9 kW, warning + manual shed button from `overload_warn_limit_w` 7 kW: air fryer, pool, geyser, borehole unless tank at minimum safety depth, Luke
 aircon to fan, office aircon to fan; held off until grid back 5 min; warning only with grid on).
 Not yet tested in a real outage.
 
