@@ -106,7 +106,8 @@ Telegram mirror  →  notify.telegram_bot_5527
 | `binary_sensor.security_night_mode` | context (alias of night_confirmed) | security | ✅ |
 | `input_boolean.system_startup` | core (core_helpers) | presence (confidence gate) | ✅ |
 | `input_boolean.guest_mode` | context | security | ✅ (manual + startup-set) |
-| `input_boolean.holiday_mode` | context | security, lighting | ✅ (manual) |
+| `input_boolean.holiday_mode` "School Holiday Mode" (renamed 2026-12-05) | presence (presence_trust.yaml) | security, lighting | ✅ (manual; linked to/from `family_holiday_mode`) |
+| `input_boolean.family_holiday_mode` "Family Holiday Mode" (added 2026-12-05) | presence (presence_trust.yaml) | integrations/aircon (office pre-cool blocked), lighting (timed weekday morning-wake blocked); turns `holiday_mode` on with it | ✅ (manual) |
 | `input_boolean.away_mode` | context (away_mode.yaml, 2026-12-05) | power (geyser midday-only), integrations (aircon paused), presence (maid/gardener by date), security (gardener-only doesn't excuse indoor motion), lighting (presence automations paused), alerts (doors high-alert) | ✅ (manual + schedule) |
 | `input_boolean.entertaining_mode` | context | security | ✅ (manual) |
 | `input_boolean.arrival_detected` | presence (helpers) | security | ✅ SET by resolver (MI-04 fixed 2026-05-17; doc-drift corrected 2026-08-21) |

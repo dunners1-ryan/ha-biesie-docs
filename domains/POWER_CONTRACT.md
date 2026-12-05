@@ -1610,12 +1610,22 @@ automation.unknown_draw_warning
 
 ### Geyser Scheduling (power_helpers.yaml + geyser_automations.yaml — E2 2026-06-14; upgraded E4, timing/minimum-check 2026-06-17)
 
-**Away Mode (added 2026-12-05, `context/away_mode.yaml`):** while `input_boolean.away_mode` is
-on, `geyser_turn_on`'s morning branch is gated off (midday branches still fire — the condition
-allows `trigger.id in ['midday','midday_force_check']`), and `geyser_morning_backstop` /
-`geyser_daily_minimum_check` / `geyser_sports_night_scheduler` are all gated off too (sports-night
-clear-at-00:01 still runs). Net effect: geyser heats on the midday solar window only, every day.
-`away_mode_activate` also force-off's the switch outside 11:00–15:00 on entry.
+**Holiday Away Mode (added 2026-12-05, `context/away_mode.yaml` — display name renamed same day;
+entity stays `input_boolean.away_mode`):** while on, `geyser_turn_on`'s morning branch is gated
+off (midday branches still fire — the condition allows `trigger.id in ['midday','midday_force_
+check']`), and `geyser_morning_backstop` / `geyser_daily_minimum_check` / `geyser_sports_night_
+scheduler` are all gated off too (sports-night clear-at-00:01 still runs). Net effect: geyser
+heats on the midday solar window only, every day. `away_mode_activate` also force-off's the switch
+outside 11:00–15:00 on entry.
+
+**School/Family Holiday split (added 2026-12-05):** `geyser_sports_night_scheduler`'s Tue/Thu
+17:00 auto-activate branch now additionally requires `input_boolean.holiday_mode` ("School
+Holiday Mode") to be off — School Holiday means no automatic sports-night extension. The manual
+`geyser_sports_night_override` trigger is unaffected by `holiday_mode` (only `away_mode` blocks
+it) — a one-off sports night can still be started by hand during School Holiday. `holiday_mode`
+and the new `input_boolean.family_holiday_mode` ("Family Holiday Mode", whole family incl. Ryan
+home) do NOT change the morning extension logic below — both still extend it exactly as
+`holiday_mode` always has.
 
 Migrated E2 from automations.yaml. E4 retrofit: orchestrator gate, midday solar gate, at-temperature proxy, window time helpers, morning hard-off, emergency off. 2026-06-17: all hard-off times shifted earlier; adaptive evening start added; daily minimum check added; battery SOC thresholds recalibrated for 48 kWh bank.
 
@@ -1834,7 +1844,9 @@ automation.geyser_daily_minimum_check  (added 2026-06-17)
   If reached_temp → logbook only (all good)
 
 automation.geyser_heat_up_duration_capture  (added 2026-06-15 — unchanged)
-automation.geyser_sports_night_scheduler    (ON: Tue + Thu 17:00, OR geyser_sports_night_override → on
+automation.geyser_sports_night_scheduler    (ON: Tue + Thu 17:00 AND holiday_mode off AND away_mode off
+                                             [2026-12-05: School Holiday skips the auto-activate],
+                                             OR geyser_sports_night_override → on while away_mode off
                                              [manual, added 2026-09-23]. OFF: both cleared 00:01 daily)
 automation.geyser_manual_run               (timed 30/60 min run via script.geyser_manual_run)
 ```

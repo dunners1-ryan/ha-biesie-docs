@@ -187,13 +187,23 @@ No longer reads `sensor.security_mode` or `sensor.security_trust_mode` from secu
 
 ## Away Mode (added 2026-12-05)
 
-`input_boolean.away_mode` = house empty (conserve + secure). `input_boolean.holiday_mode` = on
-holiday at home. Owner file: `packages/context/away_mode.yaml` (488 lines); its header comment
-lists every file that gates on `away_mode` — power/geyser (midday-only), integrations/aircon
-(paused), presence/presence_trust (maid/gardener by date), security/security_logic (gardener-only
-visit doesn't excuse indoor motion), alerts/alerts_doors (open door = high alert). Staff trust
-while away is by booked date (`input_datetime.away_*_visit_*`), not weekday — see
-PRESENCE_CONTRACT.md Trust Model.
+**Three holiday switches (2026-12-05):**
+
+| Switch | Meaning | Effect |
+|---|---|---|
+| `input_boolean.holiday_mode` "School Holiday Mode" | kids + wife home, Ryan working | geyser morning extension, holiday bedtime, security escalation, no scheduled Tue/Thu sports night (manual override works). Aircons unaffected |
+| `input_boolean.family_holiday_mode` "Family Holiday Mode" | whole family home | turns School on, plus no office pre-cool and no timed weekday morning wake. Turning it off leaves School on |
+| `input_boolean.away_mode` "Holiday Away Mode" | house empty | see below; forces both others off. Only this pauses Luke's aircon automations |
+
+All three entity IDs predate or keep their original names — only display names changed/were added
+2026-12-05. `holiday_mode` and `family_holiday_mode` live in `presence/presence_trust.yaml` (see
+PRESENCE_CONTRACT.md Trust Model for their full effects and the link automation between them);
+`away_mode` and everything below is owned by this file, `packages/context/away_mode.yaml` (489
+lines); its header comment lists every other file that gates on it — power/geyser (midday-only),
+integrations/aircon (paused), presence/presence_trust (maid/gardener by date), security/
+security_logic (gardener-only visit doesn't excuse indoor motion), alerts/alerts_doors (open door
+= high alert). Staff trust while away is by booked date (`input_datetime.away_*_visit_*`), not
+weekday — see PRESENCE_CONTRACT.md Trust Model.
 
 Also in this file, but **not gated on `away_mode`** — runs all year regardless of the master
 switch: `input_boolean.inverter_temp_alerts_enabled` + `binary_sensor.inverter_temp_{warning,
@@ -201,5 +211,6 @@ critical}` (DC/AC inverter temperature, 10 min hold) — see POWER_CONTRACT.md I
 and ALERTS_CONTRACT.md Section 7 for why it lives here instead of `alerts_temperature.yaml`
 (which explicitly disclaims inverter temps as a separate domain).
 
-Home dashboard carries 3 expanders for this file: "Away Mode", "Away Schedule & Visits",
-"Inverter Temperature" (all above "Home Light & Device Control").
+Home dashboard carries 3 expanders for this file: "Holiday Away Mode", "Holiday Away Schedule &
+Visits", "Inverter Temperature" (positions moved by user since first added — no longer necessarily
+above "Home Light & Device Control").

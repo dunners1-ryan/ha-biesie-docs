@@ -876,6 +876,27 @@ press with something other than the "Normal" fill level.
 
 ---
 
+## Aircon — Holiday/Away Gating (added 2026-12-05)
+
+This contract's title covers aircon per CLAUDE.md's package table, but until now only the vacuum
+domain was written up here — the aircon pipeline (`packages/integrations/aircon{,_helpers,
+_templates,_automations}.yaml`) exists only in PROJECT_STATE.md's 2026-11-24 session log entries.
+Not resolving that gap in full here (out of scope for today's change) — recording only the gate
+this session touched, as a pointer for whoever documents the rest:
+
+`binary_sensor.aircon_automations_paused` (`aircon_templates.yaml`) gates office pre-cool, all
+Luke automations, and night-saver. **Changed 2026-12-05:** was `is_state('holiday_mode','on') or
+is_state('away_mode','on')`; now `is_state('away_mode','on')` only — School/Family Holiday no
+longer pause aircons (previously they did, since `holiday_mode` was folded into the same gate as
+"Holiday Away Mode" before the two were split into separate switches — see CONTEXT_CONTRACT.md
+"Away Mode"). Separately, `aircon_office_precool_start` (`aircon_automations.yaml`) gained its own
+extra condition, `input_boolean.family_holiday_mode == off` — office pre-cool specifically stops
+during Family Holiday (whole family home, nobody needs the office cooled for a work day), but NOT
+during School Holiday alone (Ryan still works). Absence-off automations are unaffected either way
+— they only ever turn an aircon off.
+
+---
+
 ## Section 7: Known Issues
 
 | Issue | Severity | Status |

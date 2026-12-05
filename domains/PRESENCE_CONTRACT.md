@@ -175,7 +175,8 @@ to suppress false occupancy on restart.
 | `input_boolean.low_trust_present` | **LEGACY MANUAL** | Nothing (commented out in schedules) |
 | `input_boolean.staff_on_site` | **LEGACY MANUAL** | Nothing (never set automatically) |
 | `input_boolean.guest_mode` | manual | Dashboard; also set by `suppress_security_after_restart` |
-| `input_boolean.holiday_mode` | manual | Dashboard |
+| `input_boolean.holiday_mode` "School Holiday Mode" (renamed 2026-12-05) | manual | Dashboard; also set/cleared by `family_holiday_mode_link_school_holiday` (see `family_holiday_mode` row) |
+| `input_boolean.family_holiday_mode` "Family Holiday Mode" (added 2026-12-05) | manual | Dashboard. `family_holiday_mode_link_school_holiday` (presence_trust.yaml) turns `holiday_mode` ON with it, and turns itself OFF if `holiday_mode` is turned off directly. Not read by security/lighting directly — blocks aircon office pre-cool (`aircon_automations.yaml`) and the timed weekday morning-wake trigger (`lighting_morning.yaml`) only. Distinct from `away_mode` "Holiday Away Mode" (house empty) — see CONTEXT_CONTRACT.md "Away Mode" for all three switches |
 | `input_boolean.entertaining_mode` | manual | Dashboard |
 | `sensor.security_trust_mode` | derived | Reads `input_boolean.low_trust_present` and `input_boolean.staff_on_site` |
 | `binary_sensor.security_low_trust_active` | derived | Reads `input_boolean.low_trust_present` OR `input_boolean.staff_on_site` |

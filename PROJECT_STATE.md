@@ -68,6 +68,40 @@
       **Pending:** live test of on/off before 09-Dec; confirm random dining-room light does not trip
       cam14; prepaid top-up (14 days left vs 18 needed as of 2026-12-05); remove or review after 23-Dec.
 
+- [ ] **2026-12-05 (later) — `away_mode` renamed "Holiday Away Mode" on every dashboard/switch/
+      automation label; `holiday_mode` split into School (existing entity, renamed "School Holiday
+      Mode") + new `family_holiday_mode` ("Family Holiday Mode"); School Holiday Mode turned ON live.**
+      User: distinguish kids-off-school (wife + kids home, Ryan working) from the whole family home.
+      Entity IDs unchanged throughout — display names only for the rename; `family_holiday_mode` is
+      new. New automation `family_holiday_mode_link_school_holiday` (presence_trust.yaml): turning
+      Family ON turns School ON with it; turning School OFF turns Family OFF (Family never implies
+      School is off, in case Ryan returns to work mid-holiday). `away_mode_activate` now force-clears
+      `family_holiday_mode` too (previously just `holiday_mode`).
+      **Behaviour split (previously ALL of this was on `holiday_mode` alone):**
+      - School Holiday only: geyser morning extension to 13:00, holiday bedtime routine, security
+        escalation (unchanged) — but **no automatic Tue/Thu sports night** (new 2026-12-05; manual
+        `geyser_sports_night_override` still works). Aircons run normally.
+      - Family Holiday (implies School): additionally no office aircon pre-cool
+        (`aircon_office_precool_start` gained a `family_holiday_mode == off` condition) and no timed
+        weekday morning-wake light trigger (occupancy/motion triggers still fire).
+      - **`binary_sensor.aircon_automations_paused` changed from `holiday_mode OR away_mode` to
+        `away_mode` ONLY** — this is the bug find of the session: aircons/Luke's automations were
+        being paused by School/Family Holiday before today, which was never the intent (user: "only
+        away mode would stop luke's aircon pre run"). Corrected stale inline comments in
+        `aircon_automations.yaml`/`aircon_templates.yaml` that said "not holiday"/"holiday mode on"
+        to match.
+      Dashboard: Family Holiday Mode toggle added next to School Holiday Mode in 4 places (Operations
+      → Presence "🌙 Behaviour Controls", Operations → Security "Presence Control", Operations →
+      Lights "Routine Status", System → Alerts "Routine Status"). Home page's 3 Away-Mode expanders
+      relabelled "Holiday Away Mode" / "Holiday Away Schedule & Visits" (user had since repositioned
+      them into a different column — edited in place rather than restoring the original layout).
+      Backup `.storage/lovelace.dashboard_{operations,system,overview}.bak.20261205_{holsplit,rename}`.
+      Files: `packages/presence/presence_trust.yaml`, `context/away_mode.yaml`,
+      `integrations/aircon_{automations,templates}.yaml`, `lighting/lighting_morning.yaml`,
+      `power/geyser_automations.yaml` (sports-night scheduler gate). `ha core check` passed each step.
+      **Pending:** live test of the Family↔School link; School Holiday Mode is ON live as of 20:18 —
+      remember it does NOT auto-restore after `away_mode` clears it on 23-Dec if the kids are still off.
+
 - [ ] **2026-12-05 — Power: pool ran until 21:43 on 4 Dec. The 16:00 turn-off never reached the
       plug (POWER_CONTRACT Issue 43, BUG-PWR-POOLOFF01).** Fibre outage Thu 3 Dec ~13:00 → Fri 4 Dec
       ~13:00: the switch was unavailable for 24 h, so the pump started late (14:00 tick after
@@ -128,8 +162,9 @@
       **Luke pre-night cool-down:** 21:00 (`input_datetime.aircon_luke_precool_time`), only if unit is
       OFF, room > 25 °C, spring/summer; cool to 23 °C then fan-only; night saver takes over 23:00.
       Own toggle `input_boolean.aircon_luke_precool_enabled` (turn off when Luke isn't home).
-      **Gates:** `binary_sensor.aircon_automations_paused` (= `input_boolean.holiday_mode`) blocks office
-      pre-cool and all Luke automations (office absence-off still runs — it only turns aircon off);
+      **Gates:** `binary_sensor.aircon_automations_paused` (= `input_boolean.away_mode` — **changed
+      2026-12-05, was `holiday_mode`**; see that day's session entry) blocks office pre-cool and
+      all Luke automations (office absence-off still runs — it only turns aircon off);
       `binary_sensor.aircon_power_constrained` (grid offline AND orchestrator conserve/critical/
       loadshedding OR SOC ≤ conserve threshold) blocks both pre-cools.
       **Luke night strategy A/B:** `input_select.aircon_luke_night_strategy` = `saver` (fan-when-cool,
@@ -6551,7 +6586,8 @@ input_boolean.wan_degraded_alert_snoozed                    # alerts_network.yam
 
 ### Away Mode (added 2026-12-05 — see CONTEXT_CONTRACT.md "Away Mode")
 ```
-input_boolean.away_mode                      # master — house empty, conserve + secure
+input_boolean.away_mode                      # "Holiday Away Mode" (display renamed 2026-12-05)
+                                              # — master — house empty, conserve + secure
 input_boolean.away_schedule_enabled          # arms away_start/away_end to drive away_mode
 input_boolean.away_visitor_on_site           # father-in-law etc. — counts as staff; 2h auto-clear
 input_boolean.away_random_lights             # dusk-22:30 random indoor lights while away
@@ -6566,6 +6602,17 @@ input_number.inverter_{dc,ac}_temp_{warning,critical} # 98/105°C DC, 75/82°C A
 binary_sensor.inverter_temp_{warning,critical}        # 10 min delay_on/off
 automation.away_mode_{schedule,activate,deactivate,visitor_auto_clear,random_lights,random_lights_off}
 automation.inverter_temp_{alert,cleared}
+```
+
+### Holiday Mode split (added 2026-12-05 — see presence_trust.yaml, CONTEXT_CONTRACT.md "Away Mode")
+```
+input_boolean.holiday_mode             # "School Holiday Mode" (display renamed 2026-12-05) —
+                                        # kids + wife home, Ryan working — entity ID unchanged,
+                                        # pre-existing since presence_trust.yaml original build
+input_boolean.family_holiday_mode      # "Family Holiday Mode" — NEW — whole family incl. Ryan home;
+                                        # linked to holiday_mode (family ON sets school ON; school
+                                        # OFF sets family OFF) by automation below
+automation.family_holiday_mode_link_school_holiday
 ```
 input_boolean.device_restart_alert_snoozed                  # alerts_network.yaml
 input_boolean.security_alert_snoozed                        # alerts_security.yaml (replaces the
