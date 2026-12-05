@@ -28,7 +28,8 @@
       **Test:** with grid on, confirm no action; test grid-off at next opportunity.
       Graphs: aircon series on Operations Debug load charts + new 60-day daily energy chart.
       **Mains trip 3 Dec ~12:43 → 4 Dec ~13:00 (user):** not overload (load 1.2–3 kW, grid 231 V);
-      this is what showed as the "fibre outage" in the pool/Tuya entries below.
+      Cause (user): the earth leakage tripped, no circuit breaker. This is what showed as the
+      "fibre outage" in the pool/Tuya entries below. Faulty circuit/appliance not identified.
       **Open — `sensor.solar_forecast_accuracy_7d` is wrong:** `sampling_size: 7` keeps the last 7
       updates (not 7 days) of a production-so-far / full-day-forecast ratio. Feeds
       `solar_weather_correlation`. Fix proposed (sample once daily), not applied.
