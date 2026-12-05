@@ -147,6 +147,9 @@ firm date. DB-consistent: solar production through 09-02 still tracks the existi
 array (see `POWER_SYSTEM_PERFORMANCE_LOG.md`'s 2026-09-02 entry). Three slips deep now
 without the Vantage deposit-payment status being reconfirmed.
 
+**2026-12-05 (user-reported):** panels did not arrive and the deposit was refunded. The upgrade
+row above is no longer an open order; whether to re-quote is undecided.
+
 Full ROI/payback analysis for both line items: `private_docs/POWER_SYSTEM_AUDIT_2026.md`
 (battery swap — inconclusive as of 2026-08, see its §3.3/§5) and
 `private_docs/SOLAR_UPGRADE_ROI_2026.md` (pending panel/inverter swap).
@@ -3385,6 +3388,16 @@ season. Pending: next summer-day last-sun transition (confirm pool + water both 
 
 **Files:** `power_helpers.yaml`, `power_state.yaml`, `power_automations.yaml`
 (`water_templates.yaml` is the water-side half — see WATER_CONTRACT Issue 23/24).
+
+---
+
+### Issue 44 — OPEN 2026-12-05: BUG-PWR-OVERLOAD01 — no load shedding on grid loss; inverters tripped twice
+
+**Priority: HIGH | Status: not built**
+
+2026-12-01, grid down (30/11 23:10 → 01/12 12:10): both inverters went to Fault ~11:45 (~8 kW load)
+and ~12:04 (11.7 kW). `power_excess_load_alert_active` only alerts, and watches
+`group.flexible_power_loads` only (excludes geyser, borehole, aircons; no total-load threshold).
 
 ---
 

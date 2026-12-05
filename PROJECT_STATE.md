@@ -5,6 +5,13 @@
 
 ## ⚠️ OPEN TODO
 
+- [ ] **2026-12-05 — Power: both inverters tripped twice on 1 Dec during a grid outage
+      (BUG-PWR-OVERLOAD01, POWER_CONTRACT Issue 44).** ~11:45 at ~8 kW and ~12:04 at 11.7 kW.
+      Nothing sheds load when the grid is down: `power_excess_load_alert_active` only alerts, and only
+      on `group.flexible_power_loads` (no geyser, borehole or aircons). Proposed, NOT built: shed
+      geyser/pool/borehole on grid loss, aircons above a load threshold. Verify fault codes on the
+      inverter/Sunsynk Connect.
+
 - [ ] **2026-12-05 — Away Mode built (`packages/context/away_mode.yaml`); NOT yet exercised live.**
       Master `input_boolean.away_mode` (manual, or `away_schedule_enabled` + `away_start`/`away_end`,
       preset 09-Dec 09:00 → 23-Dec 08:00; schedule not armed). Distinct from `holiday_mode`
