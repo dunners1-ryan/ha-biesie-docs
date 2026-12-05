@@ -899,6 +899,26 @@ whole time.
 
 ---
 
+## Section 4D: Generic Known Problems with notes (added 2026-12-05)
+
+Package `packages/alerts/alerts_known_problems.yaml`, macros `custom_templates/known_problems.jinja`.
+Works alongside 4C (the old toggles still apply).
+
+| Item | Detail |
+|---|---|
+| Store | `sensor.known_problems` attribute `problems` (key, alert, context, device, value, domain, note, since); count in `sensor.known_problem_count` |
+| Mark / remove | `script.known_problem_mark` / `known_problem_unmark` via `input_select.known_problem_candidate` / `_remove`, `input_text.known_problem_note` |
+| Key | `alert|device`; Deebot also includes the value (error code) |
+| Effect | Row leaves totals; alert acknowledged and its `route_*` automation silent once every row under it is known. A new device on the same alert still notifies |
+| Auto-clear | 30 min after the fault is no longer reported (checked every 5 min) |
+| Not markable | door, door entry, security, power, water, borehole, camera health |
+| Limits | A marked item that worsens (e.g. battery warning to critical) stays silent; notification text of a partly-known alert still lists known items |
+
+New route automation for a markable alert must include the `kp_muted` condition.
+Device battery row names now carry `[category]` (phone and watch shared a name).
+
+---
+
 ## Section 5: Alert Entity Inventory
 
 | Alert entity | Trigger entity | Repeat pattern | Notifier | Can ack |

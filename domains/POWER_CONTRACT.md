@@ -3401,6 +3401,19 @@ and ~12:04 (11.7 kW). `power_excess_load_alert_active` only alerts, and watches
 
 ---
 
+**Update 2026-12-05:** shedding built in `power/overload_shedding.yaml` (grid off + load above
+`overload_shed_limit_w`: air fryer, pool, geyser, borehole unless tank at minimum safety depth, Luke
+aircon to fan, office aircon to fan; held off until grid back 5 min; warning only with grid on).
+Not yet tested in a real outage.
+
+### Issue 45 — OPEN 2026-12-05: BUG-PWR-FCACC01 — `solar_forecast_accuracy_7d` is not a 7-day figure
+
+`statistics` mean with `sampling_size: 7` over `solar_vs_forecast_ratio_today`, which updates many
+times a day and compares production so far with the full-day forecast. Earlier readings (e.g. 86.8%,
+55.5%) are not meaningful. Feeds `solar_weather_correlation`.
+
+---
+
 ### Issue 43 — ✅ FIXED 2026-12-05: BUG-PWR-POOLOFF01 — 16:00 pool turn-off never reached the plug; pump ran until 21:43
 
 **Priority: HIGH | Status: deployed, Reload Scripts + Automations done 2026-12-05**

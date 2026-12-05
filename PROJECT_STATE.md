@@ -7,11 +7,27 @@
 
 - [ ] **2026-12-05 — Alerts: Home alert block now a collapsed expander; known-problem extension open.**
       `lovelace.dashboard_overview` (Global summary as title card; backup `.bak.20261205_alerts_expander`),
-      pushed via `lovelace/config/save`. **Open:** (1) Known Problems (ALERTS_CONTRACT 4C) does not cover
-      doors, device batteries, vacuum, consumables, gas, water cooler etc.; generic version proposed, not built.
+      pushed via `lovelace/config/save`. **Open:** (1) BUILT same day: generic Known Problems with notes
+      (ALERTS_CONTRACT 4D). Mark/remove tested live with the gas alert; 30-min auto-clear removal and the
+      notification muting in a real repeat not yet observed.
       (2) Stale batteries: Luke phone + watch and Ryan MacBook not reported since the 4 Dec 13:10 restart;
       EZVIZ doorbell unavailable since the same restart; `sensor.iphone16promax_ryan_watch_battery_level`
       is a dead labelled entity. (3) `sensor.sensor_health_alert_context` is an orphan (unavailable, restored).
+
+- [ ] **2026-12-05 (later) — Grid-down overload shedding built (`packages/power/overload_shedding.yaml`),
+      loaded, NOT yet tested live.** Grid off and load > `input_number.overload_shed_limit_w` (7000 W):
+      air fryer → pool → geyser → borehole (kept if depth ≤ `water_depth_minimum_safety`) → Luke aircon
+      fan → office aircon fan, one per 12 s. Grid on: warning only above 9000 W. Shed items held off
+      until grid back 5 min. Correction to the entry below: air-fryer and pool already had
+      grid-off + low-SOC cuts; none was load-based. Pool/geyser need Tuya Cloud (internet).
+      Cause of the 1 Dec grid loss: prepaid ran out (user).
+      **Test:** with grid on, confirm no action; test grid-off at next opportunity.
+      Graphs: aircon series on Operations Debug load charts + new 60-day daily energy chart.
+      **Mains trip 3 Dec ~12:43 → 4 Dec ~13:00 (user):** not overload (load 1.2–3 kW, grid 231 V);
+      this is what showed as the "fibre outage" in the pool/Tuya entries below.
+      **Open — `sensor.solar_forecast_accuracy_7d` is wrong:** `sampling_size: 7` keeps the last 7
+      updates (not 7 days) of a production-so-far / full-day-forecast ratio. Feeds
+      `solar_weather_correlation`. Fix proposed (sample once daily), not applied.
 
 - [ ] **2026-12-05 — Power: both inverters tripped twice on 1 Dec during a grid outage
       (BUG-PWR-OVERLOAD01, POWER_CONTRACT Issue 44).** ~11:45 at ~8 kW and ~12:04 at 11.7 kW.
