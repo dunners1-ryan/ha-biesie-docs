@@ -5,6 +5,16 @@
 
 ## ⚠️ OPEN TODO
 
+- [ ] **2026-12-05 (evening) — School holiday timings + arrival-light restart fix.** With
+      `input_boolean.holiday_mode` (School Holiday) on: Luke night saver starts at
+      `input_datetime.aircon_luke_night_start_holiday` (00:00) instead of `aircon_luke_night_start`;
+      kids bedtime runs once at `input_datetime.kids_holiday_bedtime` (22:00), not at both the
+      week/weekend times. Luke "cool back on" now only from the night start to 06:00. Arrival lighting:
+      `input_text.arrival_lights_owned` stops a second arrival leaving lights on.
+      **Pending:** observe the 22:00 bedtime, midnight night start and a double arrival; add the two
+      new times to the dashboard; update domain contracts; commit. Night energy meter still counts from
+      23:00. **Open question:** should arrival lighting run in daylight (gate is `night_confirmed`)?
+
 - [ ] **2026-12-05 — Notification click-through re-verified (NOTIFICATIONS_CONTRACT).** 14 `click_url`
       overrides added + 1 dead URI fixed. Pending: tap a real push. Dashboard power-flow cards still link
       to `/dashboard-operations/power-details` (fixed same day).
@@ -96,6 +106,9 @@
       relabelled "Holiday Away Mode" / "Holiday Away Schedule & Visits" (user had since repositioned
       them into a different column — edited in place rather than restoring the original layout).
       Backup `.storage/lovelace.dashboard_{operations,system,overview}.bak.20261205_{holsplit,rename}`.
+      **Same-day follow-up (dashboard only, no packages/ change):** added a 3-tile quick-toggle row
+      (School/Family/Away, each with a tap confirmation) to the Home page, directly above the
+      Holiday Away Mode panel — `.storage/lovelace.dashboard_overview.bak.20261205_holtiles`.
       Files: `packages/presence/presence_trust.yaml`, `context/away_mode.yaml`,
       `integrations/aircon_{automations,templates}.yaml`, `lighting/lighting_morning.yaml`,
       `power/geyser_automations.yaml` (sports-night scheduler gate). `ha core check` passed each step.
