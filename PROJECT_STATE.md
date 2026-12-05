@@ -5,6 +5,20 @@
 
 ## ⚠️ OPEN TODO
 
+- [ ] **2026-12-05 — Away Mode built (`packages/context/away_mode.yaml`); NOT yet exercised live.**
+      Master `input_boolean.away_mode` (manual, or `away_schedule_enabled` + `away_start`/`away_end`,
+      preset 09-Dec 09:00 → 23-Dec 08:00; schedule not armed). Distinct from `holiday_mode`
+      (holiday AT HOME), which activation forces off. While on: geyser midday only; aircons paused;
+      presence lighting/bedtime/unknown-AP automations disabled; maid/gardener by DATE; visitor
+      toggle (2h) counts as staff; any door open = warning, critical after 2 min with no staff;
+      gardener-only visit does not excuse main-house/passage motion; random lights to 22:30; water
+      plan reduced (Wed/Sun Irrigation, Sat Pool, rest Normal) and predictive fill trigger 55%,
+      both restored on exit. All year: inverter temperature alerts (DC 98/105, AC 75/82, 10 min).
+      Indoor intrusion push now says whether an outdoor IP camera also saw movement.
+      Home dashboard: "Away Mode" expander (backup `.storage/lovelace.dashboard_overview.bak.20261205_away`).
+      **Pending:** live test of on/off before 09-Dec; confirm random dining-room light does not trip
+      cam14; prepaid top-up; remove or review after 23-Dec.
+
 - [ ] **2026-12-05 — Power: pool ran until 21:43 on 4 Dec. The 16:00 turn-off never reached the
       plug (POWER_CONTRACT Issue 43, BUG-PWR-POOLOFF01).** Fibre outage Thu 3 Dec ~13:00 → Fri 4 Dec
       ~13:00: the switch was unavailable for 24 h, so the pump started late (14:00 tick after
@@ -16,8 +30,11 @@
       scripts + automations reloaded live.
       **Verify:** after today's/tomorrow's 16:00 stop, check the logbook for "Pool Pump Control"
       entries (no retry lines expected).
-      **Open:** `tuya_cloud_health` still shows healthy during a total Tuya outage (age sensor
-      ignores unavailable entities). Consider fixing it in `core/tuya_health.yaml`.
+      **Tuya health follow-up (same day, BUG-INFRA-TUYA02):** `tuya_cloud_health` now has an
+      `offline` state (all tracked Tuya entities unavailable). Previously the age sensor read 0 →
+      "healthy" for the whole outage. New `automation.tuya_cloud_offline_alert`: warns after 15 min,
+      reloads Tuya if the internet is up (or once it has been back 10 min), and sends a message on
+      recovery. Template entities + automations reloaded; health = healthy, age live.
 
 - [ ] **2026-11-25 — Aircon: unaccounted-load read-out, setpoint + settings-reset fixes, first night review.**
       New `sensor.aircon_unaccounted_load` = house − baseline − modelled aircon (floored at 0; signed

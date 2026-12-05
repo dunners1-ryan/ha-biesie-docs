@@ -3423,8 +3423,9 @@ season. Pending: next summer-day last-sun transition (confirm pool + water both 
    the evaluation as soon as the plug returns, so it doesn't wait for the next hourly tick. The
    default "no change" notification is suppressed for this trigger.
 
-**Open:** `tuya_cloud_health` still reports healthy during a total Tuya outage (see
-INFRA_CONTRACT BUG-INFRA-TUYA01). Only the pool now has its own unavailable alert.
+**Follow-up (same day):** `tuya_cloud_health` reported healthy during the total outage.
+Fixed as INFRA_CONTRACT BUG-INFRA-TUYA02 (new `offline` state + `tuya_cloud_offline_alert`).
+The pool switch alert stays quiet when the whole of Tuya is offline, so you don't get duplicates.
 
 ## 12. Error Signatures (Watchman-Confirmed)
 

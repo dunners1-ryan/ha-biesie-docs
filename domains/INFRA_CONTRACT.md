@@ -60,7 +60,15 @@ sensor.tuya_last_activity_age    — seconds since ANY tracked Tuya entity last 
                                     sensors) — no single entity is a safe staleness canary
                                     on its own since an idle switch can legitimately go
                                     hours with no update
-sensor.tuya_cloud_health          — healthy (<2h) / delayed (<4h) / stale (>=4h)
+sensor.tuya_cloud_health          — healthy (<2h) / delayed (<4h) / stale (>=4h) /
+                                    offline (ALL tracked entities unavailable — added
+                                    2026-12-05, BUG-INFRA-TUYA02; checked before age bands)
+                                    age sensor: falls back to newest last_changed when all are
+                                    unavailable (was 0 → "healthy"); attr unavailable_entities
+automation.tuya_cloud_offline_alert — offline 15 min → warning (worded by wan_noc_status);
+                                    reloads Tuya if internet is up; reloads again once WAN back
+                                    10 min and still offline; info on recovery (>15 min out).
+                                    tuya_cloud_stale_alert skips while offline.
 script.tuya_reload_and_verify     — reloads the Tuya config entry, waits 45s, re-checks;
                                     shared by the scheduled watchdog and the manual
                                     notification retry button
@@ -535,6 +543,14 @@ Feeds `sensor.watchman_missing_entities` which powers `alerts_system_health.yaml
 This is a useful safety net — keep it installed and do not suppress the alert.
 
 ### Known Bugs / Improvements
+
+**BUG-INFRA-TUYA02 [MEDIUM] ✅ FIXED 2026-12-05 — total Tuya outage reported as "healthy".**
+Fibre outage 2026-12-03 12:47 → 2026-12-04 ~12:57: all 5 tracked Tuya entities went
+`unavailable` (WAN NOC offline). `sensor.tuya_last_activity_age` skipped unavailable entities, so
+with none live it returned 0. `tuya_cloud_health` read healthy for ~24h, with no alert. Pool
+couldn't run and the 16:00 turn-off was lost the next day (POWER_CONTRACT Issue 43). Fix: age
+falls back to the newest `last_changed`; new `offline` health state; `tuya_cloud_offline_alert`
+(warn / reload-if-WAN-up / recovery). The pool switch alert defers to it during whole-Tuya outages.
 
 **BUG-INFRA-TUYA01 [HIGH] ✅ MITIGATED 2026-08-04 — Tuya Cloud MQTT push thread can
 die permanently on a cloud-side rate-limit, freezing every Tuya entity's state for

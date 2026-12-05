@@ -184,3 +184,10 @@ No longer reads `sensor.security_mode` or `sensor.security_trust_mode` from secu
 
 *Last updated: 2026-04-16*
 *Source: packages/context/*.yaml*
+
+## Away Mode (added 2026-12-05)
+
+`input_boolean.away_mode` = house empty (conserve + secure). `input_boolean.holiday_mode` = on
+holiday at home. Owner file: `packages/context/away_mode.yaml`; its header lists every file that
+gates on `away_mode`. Staff trust while away is by booked date (`input_datetime.away_*_visit_*`),
+not weekday.
