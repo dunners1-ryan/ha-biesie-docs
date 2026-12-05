@@ -218,7 +218,7 @@ fully correct. All domains route through the central notification script.
 | File | Lines | Status | Purpose |
 |---|---|---|---|
 | `alerts_helper.yaml` | 140 | ✅ Active | `active_alert_entities` sensor |
-| `alerts_summary.yaml` | 772 | ✅ Active | `alert_device_entities`, `global_alert_context`, all count sensors |
+| `alerts_summary.yaml` | 783 | ✅ Active | `alert_device_entities`, `global_alert_context`, all count sensors — per-row `kp_known()` check added 2026-12-05 (Section 4D) |
 | `alerts_doors.yaml` | 1610 | ✅ Active | Door/gate tiered severity, `alert.door_alert`, `automation.house_secured_check` (2026-08-23), laundry door+gate mute `input_boolean.laundry_door_alert_notify` (2026-09-02), garage door critical restricted to nobody-home (2026-09-17), kitchen/laundry door model + `binary_sensor.door_alert_push_active` + `route_door_entry_alert` + `alert.door_entry_alert` (2026-10-23) |
 | `alerts_network.yaml` | 1392 | ✅ Active | WAN/LAN/device down, degraded, restart |
 | `alerts_power.yaml` | 503 | ✅ Active | Grid offline, battery low, excess load, prepaid drift |
@@ -231,8 +231,9 @@ fully correct. All domains route through the central notification script.
 | `alerts_security.yaml` | 295 | ✅ Active | Security alert pipeline — implemented 2026-04-14; `elevated` tier presence-gated + Camera field switched to `sensor.security_trigger_camera` 2026-09-15 (BUG-A25); repeat reminder now attaches an image 2026-09-17 (BUG-A26) |
 | `alerts_garden.yaml` | 289 | ✅ Active | Garden/pond pump unscheduled alert — implemented 2026-04-29 |
 | `alerts_batteries.yaml` | 455 | ✅ Active | Dashboard tablet battery low/overcharge alert — implemented 2026-05-27 |
-| `alerts_device_batteries.yaml` | 516 | ✅ Active | All OTHER battery devices (door/gate sensors, doorbell, phones, watches, laptops) — label-onboarded (`battery_monitor`), excludes inverter/UPS/dash-tablets — implemented 2026-08-21; staleness tier added 2026-08-24 (BUG-A20); per-device sparse-reporter stale override added 2026-08-31 (BUG-A22) |
+| `alerts_device_batteries.yaml` | 520 | ✅ Active | All OTHER battery devices (door/gate sensors, doorbell, phones, watches, laptops) — label-onboarded (`battery_monitor`), excludes inverter/UPS/dash-tablets — implemented 2026-08-21; staleness tier added 2026-08-24 (BUG-A20); per-device sparse-reporter stale override added 2026-08-31 (BUG-A22) |
 | `alerts_camera_health.yaml` | 316 | ✅ Active | Camera fleet health (`alert.camera_health`) — missing from this inventory until 2026-07-06 |
+| `alerts_known_problems.yaml` | 207 | ✅ Active | Generic Known Problems with notes (mark/remove, 30-min auto-clear) — Section 4D, added 2026-12-05 |
 
 *Line counts re-verified against `wc -l packages/alerts/*.yaml` 2026-08-21 — every count above was stale (the 2026-04-13 baseline never got updated as files grew with subsequent bug fixes/features); all 16 corrected to live values, none were placeholders (`~N`) any more. 7 of them (network/temperature/device_power/media/system_health/batteries/device_batteries) re-verified again 2026-09-11 after BUG-A24's click_url additions.*
 
