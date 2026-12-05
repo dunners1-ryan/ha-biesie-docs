@@ -145,13 +145,13 @@ person.*                             ← HA mobile geo — UNRELIABLE for local 
 
 | File | Lines | Purpose |
 |---|---|---|
-| `lighting_helpers.yaml` | 97 | All input_datetime, input_boolean, input_button helpers (2026-09-15, BUG-L23: +`boundary_security_lights_enabled`) |
+| `lighting_helpers.yaml` | 106 | All input_datetime, input_boolean, input_button, input_text helpers (2026-09-15, BUG-L23: +`boundary_security_lights_enabled`; 2026-12-05, BUG-L29: +`input_datetime.kids_holiday_bedtime` +`input_text.arrival_lights_owned`) |
 | `lighting_scenes.yaml` | 85 | All scene definitions |
 | `lighting_morning.yaml` | 287 | Morning wake routine (presence + time triggered) |
 | `lighting_evening.yaml` | 127 | Evening routine (civil night triggered) |
-| `lighting_arrival_night.yaml` | 331 | Night arrival scenarios (3 modes; garage_light door-gated in all three, 2026-09-15, BUG-L24; auto-off clock starts once front_door_sensor + main_gate_sensor both close, patio no longer lit after bedtime, quiet-mode entrance_down included in auto-off, nobody-home 10min auto-off added — 2026-10-28, BUG-L27) |
+| `lighting_arrival_night.yaml` | 367 | Night arrival scenarios (3 modes; garage_light door-gated in all three, 2026-09-15, BUG-L24; auto-off clock starts once front_door_sensor + main_gate_sensor both close, patio no longer lit after bedtime, quiet-mode entrance_down included in auto-off, nobody-home 10min auto-off added — 2026-10-28, BUG-L27; `input_text.arrival_lights_owned` tracks lights this automation turned on across a `mode: restart` re-trigger so a second arrival doesn't strand them "on" — 2026-12-05, BUG-L29) |
 | `lighting_departure.yaml` | 97 | Departure light cleanup (day + night) |
-| `lighting_bedtime.yaml` | 217 | Kids + full bedtime routines |
+| `lighting_bedtime.yaml` | 218 | Kids + full bedtime routines (2026-12-05: holiday override moved to its own `input_datetime.kids_holiday_bedtime` trigger, see BUG-L29 below) |
 | `lighting_boundary.yaml` | 568 | Boundary/street security lighting + gate-open assist (2026-08-03) + watchdog (2026-09-06, BUG-L21) + daytime entrance-down-lights weather rule (2026-09-07, BUG-L22) + master enable toggle (2026-09-15, BUG-L23) + reason-in-notification (2026-09-17, BUG-S84) + reload-safety `not_from`/`not_to` guards on the entrance-down-lights automation (2026-09-17, BUG-N18, another concurrent session — see NOTIFICATIONS_CONTRACT.md) + bedtime_mode gate on boundary_security_on/watchdog's front/back/carport/office rule (2026-09-22, BUG-L26) + `security_weather_corroborated_dark` wired into boundary_security_on/entrance_down_lights_daytime_low_light (2026-11-18, BUG-S88) — line count was last corrected 2026-09-22 at 529, grown by BUG-L28 (2026-11-04) and this session |
 | `lighting_security.yaml` | 161 | Security event lighting engine (2026-09-15, BUG-L23: AREA branch night-gated) |
 | `lighting_garage.yaml` | 215 | Garage presence-aware lighting (door-gated since 2026-08-03) |
@@ -269,6 +269,23 @@ quiet-mode arrival before `bedtime_mode` turned on left the front security light
 steps.** A bare `condition:` inside a `choose` sequence aborts the *entire remaining
 sequence*, so gate (a) failing (bar still occupied) would silently skip gate (b) as well.
 
+**BUG-L29 (2026-12-05) — a second arrival mid-auto-off could strand a light "on" forever.**
+`mode: restart` means a second `arrival_detected` edge while the first run's auto-off delay
+is still counting down kills that run and starts a fresh one. The fresh run's own
+`entrance_down_was_on`/`dining_room_was_on`/`laundry_was_on` pre-state checks then saw the
+light genuinely "on" (the first run had turned it on and not yet turned it off) and read
+that as "someone had it on before arrival, don't touch it" — so neither run's auto-off ever
+fired for that light. **Fix:** `input_text.arrival_lights_owned` (lighting_helpers.yaml,
+max 255) now records, as a comma-joined list, every light the automation itself has turned
+on and not yet turned back off. Each scenario's pre-state variables read it first — a light
+already in `arrival_lights_owned` is treated as "ours," not "pre-existing," even if it reads
+`on`. Each `switch.turn_on` step writes its own targets into the list immediately before
+turning them on; each auto-off step (including quiet mode's) also releases anything still
+in the list, not just its own normal target set; the automation clears the list to empty
+only once a run reaches its end without being restarted. **Not yet live-verified** — needs a
+real double arrival (second arrival while the first's auto-off delay is still running) to
+confirm the light now actually goes off.
+
 ### Departure (`lighting_departure.yaml`)
 
 | Scenario | Condition | Action |
@@ -287,7 +304,14 @@ when turned on by evening_routine. See BUG-L01 and BUG-L02.
 |---|---|---|---|
 | `kids_bedtime_week` | kids_week_bedtime time OR button | weekday Sun-Thu, holiday=off | set bedtime_mode ON; if any managed light is "on" → send 30s warning notification → (cancel check) → scene_kids_bedtime |
 | `kids_bedtime_weekend` | kids_weekend_bedtime time OR button | Fri-Sat, holiday=off | same as above |
-| `kids_bedtime_holiday_override` | either bedtime time | holiday=on | scene_full_bedtime, bedtime_mode=ON |
+| `kids_bedtime_holiday_override` | `kids_holiday_bedtime` time (own helper, default 22:00) OR button | holiday=on | scene_full_bedtime, bedtime_mode=ON |
+
+**BUG-L29 (2026-12-05):** `kids_bedtime_holiday_override` used to trigger at BOTH
+`kids_week_bedtime` and `kids_weekend_bedtime` (21:00/21:30), firing the full bedtime scene
+twice a night during School Holiday instead of once, later. It now has its own helper,
+`input_datetime.kids_holiday_bedtime` (lighting_helpers.yaml, default 22:00) — School
+Holiday bedtime is later than term-time, as intended, and fires only once. The button
+trigger (`input_button.kids_bedtime_on`) still works in holiday mode too.
 
 **Kids bedtime scene turns OFF:** front_house_security, back_house_security, pool_light, entrance_down_lights, dining_room (BUG-L05 fixed 2026-04-16).
 **30-second mobile confirmation window** with cancel button (`input_button.kids_bedtime_cancel`) before scene fires.
@@ -390,6 +414,9 @@ morning_second_wake_time      ← time after which patio/back light allowed in m
 morning_sleep_longer_time     ← WFH cleanup window start
 kids_week_bedtime             ← kids bedtime weekdays (Sun-Thu)
 kids_weekend_bedtime          ← kids bedtime weekends (Fri-Sat)
+kids_holiday_bedtime          ← NEW 2026-12-05 (BUG-L29) — School Holiday's own, later bedtime
+                                 time (default 22:00); kids_bedtime_holiday_override no longer
+                                 piggybacks on the two term-time helpers above.
 ```
 *(Doc-drift correction 2026-08-21: this list used to also carry `patio_second_wake_time`
 as "defined but not referenced — potential orphan", contradicting the "input_datetime
@@ -422,6 +449,15 @@ energy_saving_mode_on/off     ← backing automation now implemented, lighting_e
 entertainment_mode_on         ← button name uses "entertainment" but backing boolean is input_boolean.entertaining_mode
                                  (name mismatch, cosmetic only); lighting_entertainment.yaml
                                  (161 lines) now implemented — same BUG-L09 fix
+```
+
+### input_text
+```
+arrival_lights_owned          ← NEW 2026-12-05 (BUG-L29) — comma-joined list of lights the
+                                 current lighting_arrival_night.yaml run turned on itself;
+                                 survives a `mode: restart` re-trigger so a second arrival
+                                 can't read its own earlier "on" as pre-existing. Cleared to
+                                 "" when a run completes without being restarted.
 ```
 
 ### input_datetime (removed)
@@ -1164,7 +1200,7 @@ already-on behaviour.
 | `binary_sensor.security_lighting_allowed` | security_core.yaml | security lighting hard block for `full`/`perimeter` intents. **`area` intent additionally requires `night_early` directly (2026-09-15, BUG-L23)** — this sensor is true for night OR daytime poor-visibility/low-light weather, which let `area` (front/back) fire on a rainy day with nobody home; see BUG-L23. |
 | `input_boolean.bedtime_mode` | lighting_helpers.yaml (moved from context_schedules.yaml, 2026-04-28 — matches Section 5's Helper Inventory note; `context_schedules.yaml` no longer exists) | bar cutoff, bar wind-down |
 | `input_boolean.entertaining_mode` | presence/presence_trust.yaml (moved from context_presence.yaml, 2026-04-30, BUG-P11) — also actively read by `sensor.security_correlation` (`security_logic.yaml`) to suppress grounds-motion classification, see SECURITY_CONTRACT.md ISSUE 14 | (consumed by security correlation + door alerts, not directly by lighting yet) |
-| `input_boolean.holiday_mode` "School Holiday Mode" (renamed 2026-12-05) | presence/presence_trust.yaml (moved from context_presence.yaml, 2026-04-30, BUG-P11) — also read by `sensor.security_correlation` to escalate to `intruder_high`, see SECURITY_CONTRACT.md ISSUE 14 | bedtime schedule selection |
+| `input_boolean.holiday_mode` "School Holiday Mode" (renamed 2026-12-05) | presence/presence_trust.yaml (moved from context_presence.yaml, 2026-04-30, BUG-P11) — also read by `sensor.security_correlation` to escalate to `intruder_high`, see SECURITY_CONTRACT.md ISSUE 14 | bedtime schedule selection — when on, `kids_bedtime_holiday_override` fires once at its own `input_datetime.kids_holiday_bedtime` (default 22:00) instead of the two term-time bedtime automations firing at `kids_week_bedtime`/`kids_weekend_bedtime` (2026-12-05, BUG-L29) |
 | `input_boolean.family_holiday_mode` "Family Holiday Mode" (added 2026-12-05) | presence/presence_trust.yaml — turns `holiday_mode` on with it | `lighting_morning.yaml`'s `morning_wake_lights_on` skips its timed weekday trigger only (occupancy/motion paths unaffected) |
 | `input_boolean.away_mode` "Holiday Away Mode" (renamed 2026-12-05) | context/away_mode.yaml (added 2026-12-05) — forces `holiday_mode` AND `family_holiday_mode` off on activation | `away_mode_activate`/`_deactivate` turn `lighting_office_area_via_presence`, `lighting_bar_via_presence`, `lighting_garage_smart_control`, `lighting_morning_wake_on`, `lighting_kids_bedtime_week/weekend` off/on directly (not a condition inside those automations — a full `automation.turn_off`/`turn_on`); same file's own `away_random_lights`/`_off` automations run dusk→22:30 across dining room, office, office bathroom, laundry lights while away |
 | `sensor.season` | HA built-in | evening routine pool light |

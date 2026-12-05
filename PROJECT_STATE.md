@@ -5,15 +5,29 @@
 
 ## ⚠️ OPEN TODO
 
-- [ ] **2026-12-05 (evening) — School holiday timings + arrival-light restart fix.** With
-      `input_boolean.holiday_mode` (School Holiday) on: Luke night saver starts at
-      `input_datetime.aircon_luke_night_start_holiday` (00:00) instead of `aircon_luke_night_start`;
-      kids bedtime runs once at `input_datetime.kids_holiday_bedtime` (22:00), not at both the
-      week/weekend times. Luke "cool back on" now only from the night start to 06:00. Arrival lighting:
-      `input_text.arrival_lights_owned` stops a second arrival leaving lights on.
-      **Pending:** observe the 22:00 bedtime, midnight night start and a double arrival; add the two
-      new times to the dashboard; update domain contracts; commit. Night energy meter still counts from
-      23:00. **Open question:** should arrival lighting run in daylight (gate is `night_confirmed`)?
+- [ ] **2026-12-05 (evening) — School holiday timings + arrival-light restart fix (LIGHTING_CONTRACT
+      BUG-L29, SMART_CLEANING_CONTRACT "Aircon — Holiday/Away Gating").** With `input_boolean.
+      holiday_mode` (School Holiday) on: Luke night saver starts at `input_datetime.
+      aircon_luke_night_start_holiday` (00:00) instead of `aircon_luke_night_start` (23:00); kids
+      bedtime runs once at its own `input_datetime.kids_holiday_bedtime` (22:00), not at both the
+      week/weekend times (was firing the full bedtime scene twice a night). Luke "cool back on" now
+      only from the night-start time to 06:00 (was a fixed 21:00–06:00). Arrival lighting:
+      `input_text.arrival_lights_owned` (lighting_helpers.yaml) tracks lights the automation turned on
+      itself so a second arrival mid-auto-off can no longer read them as "already on before arrival"
+      and strand them on. `ha core check` passed; Reload Helpers/Automations done, all live.
+      **User-reported symptom this session — entrance downlights not coming on with an arrival** —
+      investigated, not a code bug: the 20:32 kitchen-door arrival did run `lighting_arrival_night`,
+      and HA's own state/logbook show `switch.entrance_down_lights` turned on by the 18:38 evening
+      routine and never turned off since — if the physical light was dark, that's a device/relay
+      mismatch, not the automation; ask the user to toggle it from the app and compare. A reload during
+      this session's testing (~20:38) also interrupted that run's auto-off timer, leaving
+      `switch.front_house_security_light` on — cleared by the 22:00 bedtime scene, not left broken.
+      Domain contracts updated this session (LIGHTING_CONTRACT.md, SMART_CLEANING_CONTRACT.md).
+      **Pending:** observe the 22:00 bedtime, the midnight night-start, a real double arrival, and the
+      front_house_security_light clearing at bedtime; add the two new times to a dashboard (currently
+      Settings → Helpers only); commit. Night energy meter still counts from 23:00 regardless of
+      holiday night-start. **Open question, not yet decided:** should arrival lighting fire in daylight
+      too (currently gated on `binary_sensor.night_confirmed`, sun ≤ −6°), or only once it's dark/gloomy?
 
 - [ ] **2026-12-05 — Notification click-through re-verified (NOTIFICATIONS_CONTRACT).** 14 `click_url`
       overrides added + 1 dead URI fixed. Pending: tap a real push. Dashboard power-flow cards still link

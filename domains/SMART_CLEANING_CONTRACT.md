@@ -895,12 +895,27 @@ during Family Holiday (whole family home, nobody needs the office cooled for a w
 during School Holiday alone (Ryan still works). Absence-off automations are unaffected either way
 — they only ever turn an aircon off.
 
+**Luke night-start time now also depends on School Holiday (same day, later).** A second new
+helper, `input_datetime.aircon_luke_night_start_holiday` (`aircon_helpers.yaml`, default 00:00),
+sits alongside the existing `aircon_luke_night_start` (23:00). `aircon_luke_night_sleep_mode_start`
+(the automation that applies the saver/sleep_auto strategy) now triggers on BOTH times and only
+acts on the one matching `holiday_mode`'s current state — so Luke's aircon night routine starts at
+midnight during School Holiday, 23:00 otherwise. `aircon_luke_pre_night_cool_down_stop` mirrors
+this (its `night_start` trigger now fires on whichever helper is live, same `holiday_mode` check).
+`aircon_luke_night_cool_back_on`'s window, previously a fixed `21:00–06:00` (reusing the pre-cool
+start time as a stand-in for "night has started"), is now "the live night-start time (23:00 or
+00:00) through 06:00" — it no longer resumes cooling before the night routine has actually begun.
+`aircon_luke_night_drop_to_fan` keeps its existing `after: aircon_luke_precool_time` window
+unchanged (pre-cool, not night-start, is what gates it). **Not yet live-verified** — needs a real
+midnight School Holiday night-start and a real "cool back on" resumption after it to confirm.
+
 ---
 
 ## Section 7: Known Issues
 
 | Issue | Severity | Status |
 |---|---|---|
+| Luke aircon midnight School Holiday night-start + "cool back on" window fix | Low | **Open, 2026-12-05** — built and reloaded, not yet observed through a real midnight night-start. See "Aircon — Holiday/Away Gating" above. |
 | `alert.deebot_alert` not live (needs restart) | Low | Open — see Section 5 |
 | Error code 323's meaning unconfirmed | Low | Open — will resolve itself with more real occurrences now the pipeline captures live descriptions |
 | `deebot_client` map rendering (`getMapSet` "rcp not support") | — | **Closed 2026-08-31** — self-resolved within ~24h, no config change needed. Kept as a PROJECT_STATE.md Known Integration Issues row in case it regresses. |
