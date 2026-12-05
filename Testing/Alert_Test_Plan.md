@@ -399,6 +399,35 @@ Issues found:
 
 ---
 
+### ⚠️ TEST 4D — Pool/Geyser Switch Unavailable + Tuya Offline (NEW 2026-12-05, UNTESTED)
+Added same day as POWER_CONTRACT Issue 43 (BUG-PWR-POOLOFF01) and INFRA_CONTRACT
+BUG-INFRA-TUYA02 — this sub-test does not exist yet as a real run, only as a flag that
+one is owed before these are trusted hands-off:
+
+```
+Method: unplug/power off the pool pump or geyser Tuya plug (or disable its Wi-Fi) for
+30+ min; separately, do it to ALL tracked Tuya devices at once (geyser, pool, pond,
+water tank sensor) to exercise the whole-outage path.
+Expected:
+  - Single device unavailable 30 min → automation.pool_pump_switch_unavailable_alert /
+    automation.geyser_switch_unavailable_alert fires a warning; recovery → info after
+    reconnect (only if out >30 min).
+  - ALL devices unavailable → sensor.tuya_cloud_health = "offline" within a tick;
+    automation.tuya_cloud_offline_alert fires a warning at 15 min instead of the two
+    device-specific alerts (they defer to it — verify no duplicate notifications);
+    reload attempted only if sensor.wan_noc_status is not "offline".
+  - Pool running when the switch is forced off-hours (16:05-07:55) →
+    automation.pool_pump_after_hours_watchdog turns it off within 15 min.
+  - script.pool_verified_turn_off escalates to a critical alert only if the plug
+    genuinely won't confirm off after retries — not yet verified against a real
+    stuck plug.
+Restore: reconnect the device(s); confirm recovery notifications and that
+sensor.tuya_cloud_health returns to healthy.
+```
+Date tested: _(not yet run)_
+
+---
+
 ## 🌐 TEST 5 — Network Alerts
 
 ### Method A — Lower uptime trigger

@@ -5,6 +5,14 @@
 
 ## ⚠️ OPEN TODO
 
+- [ ] **2026-12-05 — Alerts: Home alert block now a collapsed expander; known-problem extension open.**
+      `lovelace.dashboard_overview` (Global summary as title card; backup `.bak.20261205_alerts_expander`),
+      pushed via `lovelace/config/save`. **Open:** (1) Known Problems (ALERTS_CONTRACT 4C) does not cover
+      doors, device batteries, vacuum, consumables, gas, water cooler etc.; generic version proposed, not built.
+      (2) Stale batteries: Luke phone + watch and Ryan MacBook not reported since the 4 Dec 13:10 restart;
+      EZVIZ doorbell unavailable since the same restart; `sensor.iphone16promax_ryan_watch_battery_level`
+      is a dead labelled entity. (3) `sensor.sensor_health_alert_context` is an orphan (unavailable, restored).
+
 - [ ] **2026-12-05 — Power: both inverters tripped twice on 1 Dec during a grid outage
       (BUG-PWR-OVERLOAD01, POWER_CONTRACT Issue 44).** ~11:45 at ~8 kW and ~12:04 at 11.7 kW.
       Nothing sheds load when the grid is down: `power_excess_load_alert_active` only alerts, and only
@@ -6904,6 +6912,14 @@ sensor.geyser_daily_status           ← reached_temp/heating/low_energy/no_run 
 sensor.geyser_target_run_hours_today ← bucket-aware daily target (2.0h summer bucket / 3.5h
                                         winter bucket — sensor.season_bucket, added 2026-09-11,
                                         see Pool + Geyser Manual Run / Season Bucket below)
+
+# Switch-offline alert (added 2026-12-05, mirrors pool's — see Pool Manual Run block below
+# and POWER_CONTRACT Issue 43)
+automation.geyser_switch_unavailable_alert ← switch unavailable 30 min → warning naming the
+                                        last known state (on → may keep heating; off → may go
+                                        cold); back online → info (only if out >30 min); quiet
+                                        during a whole-Tuya outage (tuya_cloud_offline_alert
+                                        covers that)
 ```
 
 ### Pool Manual Run + Season Bucket (power_helpers.yaml + power_state.yaml + power_automations.yaml — added 2026-09-11)
@@ -6916,6 +6932,22 @@ script.pool_manual_run                   ← dashboard entry point ("Run Pool No
 automation.pool_manual_run               ← timed run via script.pool_manual_run; does not
                                             bypass pool_pump_solar_control's safety/target
                                             turn-off branches (see POWER_CONTRACT.md)
+
+# Verified turn-off + after-hours safety net (added 2026-12-05, BUG-PWR-POOLOFF01 —
+# 4 Dec 16:00 turn-off never reached the plug, pump ran to 21:43; see POWER_CONTRACT Issue 43)
+script.pool_verified_turn_off            ← turn_off → wait 2 min (switch off AND power <150W)
+                                            → retry → wait → tuya_reload_and_verify + 3rd try →
+                                            wait → critical alert if still running. Called by
+                                            all 6 pool_pump_solar_control turn-off branches, end
+                                            of pool_manual_run, and load_control_pool_turn_off_on_disable
+automation.pool_pump_after_hours_watchdog ← 16:05–07:55, every 15 min (+ on switch-on/power>150W
+                                            for 5 min): pump running + load_control_pool_enabled
+                                            ON + no manual run → warn + verified turn-off
+automation.pool_pump_switch_unavailable_alert ← switch unavailable 30 min → warning; back online
+                                            → info (only if out >30 min); quiet during a whole-
+                                            Tuya outage (tuya_cloud_offline_alert covers that)
+# pool_pump_solar_control also gained a switch_recovered trigger (unavailable→off for 2 min) so
+# it re-evaluates immediately after an outage instead of waiting for the next hourly tick.
 
 # Stale manual-run flag watchdog (added 2026-10-26, BUG-PWR-POOLMANUAL01) — covers
 # BOTH pool_manual_run_active and geyser_manual_run_active; lives in power_automations.yaml
@@ -6961,14 +6993,30 @@ sensor.vacuum_dock_power   W  plug − iron_power when plug ≥ 1100 W, else plu
 ```
 sensor.tuya_last_activity_age        ← seconds since ANY tracked Tuya entity last updated
                                         (geyser/pool/pond switches + water tank depth/liquid
-                                        sensors) — no single entity is a safe canary alone
-sensor.tuya_cloud_health             ← healthy (<2h) / delayed (<4h) / stale (>=4h)
+                                        sensors) — no single entity is a safe canary alone;
+                                        2026-12-05 (BUG-INFRA-TUYA02): falls back to newest
+                                        last_changed when ALL tracked entities are unavailable
+                                        (was stuck at 0 → read as fresh); attr
+                                        unavailable_entities lists which are down
+sensor.tuya_cloud_health             ← healthy (<2h) / delayed (<4h) / stale (>=4h) /
+                                        offline (ALL tracked entities unavailable — added
+                                        2026-12-05, BUG-INFRA-TUYA02; checked before age bands)
 script.tuya_reload_and_verify        ← reload Tuya config entry + 45s settle + re-check;
-                                        shared by the watchdog and the notification retry button
-automation.tuya_cloud_state_feedback_stale            ← id: tuya_cloud_stale_alert
-automation.tuya_cloud_state_feedback_recovered        ← id: tuya_cloud_recovery
+                                        shared by the watchdog, the offline alert, and the
+                                        notification retry button
+automation.tuya_cloud_state_feedback_stale            ← id: tuya_cloud_stale_alert; skips while
+                                        tuya_cloud_health = offline (2026-12-05)
+automation.tuya_cloud_state_feedback_recovered        ← id: tuya_cloud_recovery; now also fires
+                                        recovering from offline (2026-12-05)
 automation.tuya_cloud_retry_reload_from_notification  ← id: tuya_reload_from_notification;
                                         handles the TUYA_RETRY_RELOAD mobile action button
+automation.tuya_cloud_all_devices_offline_alert_reload ← id: tuya_cloud_offline_alert (added
+                                        2026-12-05, BUG-INFRA-TUYA02) — offline 15 min → warning
+                                        (worded by sensor.wan_noc_status: internet down = just
+                                        warn, internet up = also reload); WAN back 10 min while
+                                        still offline → reload again; recovery (>15 min out) →
+                                        info. See incident: Pool Entities block below and
+                                        POWER_CONTRACT Issue 43.
 ```
 
 ### Energy Orchestrator (power_helpers.yaml + energy_state.yaml — added E1 2026-06-14)

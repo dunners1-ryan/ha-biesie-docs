@@ -31,8 +31,9 @@ integration plumbing. It also documents all custom integrations (HACS).
   tiered UniFi/network purge automation (added 2026-08-09, BUG-CORE03)
 - `packages/core/sensor_smoothing.yaml` — RSSI smoothing for Sonoff devices
 - `packages/core/tuya_health.yaml` — Tuya Cloud state-feedback staleness watchdog +
-  auto-reload (added 2026-08-04, BUG-INFRA-TUYA01 — see Part 7 Known Bugs for the full
-  incident writeup)
+  auto-reload (added 2026-08-04, BUG-INFRA-TUYA01; `offline` state + all-devices-offline
+  alert added 2026-12-05, BUG-INFRA-TUYA02 — see Part 7 Known Bugs for both incident
+  writeups)
 
 ### Key Entities
 
@@ -601,7 +602,11 @@ overnight, so no individual entity is a safe staleness canary; the water tank se
 are the near-continuous signal that keeps this honest). `sensor.tuya_cloud_health`
 buckets that age into healthy (<2h) / delayed (<4h) / stale (>=4h), reusing
 `weather_api_health`'s thresholds/shape (see BUG-WEA03 above — copying that pattern is
-also how BUG-WEA03 itself was found). `automation.tuya_cloud_state_feedback_stale`
+also how BUG-WEA03 itself was found). **2026-12-05 (BUG-INFRA-TUYA02):** a 5th bucket,
+`offline`, was added ahead of these bands for the case where every tracked entity is
+unavailable at once (see BUG-INFRA-TUYA02 below) — the age sensor used to go to 0 in
+that case and read as healthy, which is exactly what happened during the 2026-12-03/04
+fibre outage. `automation.tuya_cloud_state_feedback_stale`
 fires at 4h+ and calls `script.tuya_reload_and_verify`: reload the Tuya config entry
 (resolved dynamically via `config_entry_id('switch.geyser_heat_pump_switch')`, no
 hardcoded entry ID) → wait 45s → check if activity age dropped back under 2 min → info
